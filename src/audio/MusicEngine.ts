@@ -57,15 +57,23 @@ export class MusicEngine {
     this.listeners.forEach((fn) => fn());
   }
 
-  /** Must be called from a user gesture (click / tap / key). */
+  /**
+   * Must be called from a user gesture (click / tap / key). Safe to call on
+   * every tap: it re-asserts the iOS audio session each time.
+   */
   unlock() {
+    this.enterPlaybackSession();
     if (this.ctx) {
       void this.ctx.resume();
+      this.primeOutput();
       return;
     }
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     const ctx = new Ctor();
     this.ctx = ctx;
+    // Resume synchronously inside the gesture: iOS creates contexts suspended.
+    void ctx.resume();
+    this.primeOutput();
 
     const compressor = ctx.createDynamicsCompressor();
     compressor.threshold.value = -16;
@@ -83,6 +91,52 @@ export class MusicEngine {
     wet.gain.value = 0.5;
     this.input.connect(dry).connect(this.master);
     this.input.connect(reverb).connect(wet).connect(this.master);
+
+    // iOS suspends ("interrupted") on calls, Siri or locking: pick up again.
+    const revive = () => {
+      if (this.playing && this.ctx && this.ctx.state !== "running" && document.visibilityState === "visible") {
+        void this.ctx.resume();
+        void this.keepAlive?.play().catch(() => {});
+      }
+    };
+    ctx.addEventListener("statechange", revive);
+    document.addEventListener("visibilitychange", revive);
+  }
+
+  private keepAlive: HTMLAudioElement | null = null;
+
+  /**
+   * iPhones mute Web Audio when the Ring/Silent switch is on silent, unless
+   * the page's audio session is "playback" (like a video). Safari 17+ lets us
+   * ask for that directly; older iOS switches category when an <audio>
+   * element plays, so a silent looping clip keeps us in "playback".
+   */
+  private enterPlaybackSession() {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    try {
+      if (nav.audioSession) nav.audioSession.type = "playback";
+    } catch {
+      // Not supported: fall through to the <audio> technique.
+    }
+    if (!this.keepAlive) {
+      const el = document.createElement("audio");
+      el.src = silentWavUrl();
+      el.loop = true;
+      el.preload = "auto";
+      el.setAttribute("playsinline", "");
+      el.setAttribute("x-webkit-airplay", "deny");
+      this.keepAlive = el;
+    }
+    void this.keepAlive.play().catch(() => {});
+  }
+
+  /** Play one silent sample: older WebKit only unlocks output once a source starts in a gesture. */
+  private primeOutput() {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
   }
 
   async play(trackId: TrackId = this.trackId) {
@@ -103,6 +157,7 @@ export class MusicEngine {
     setTimeout(() => {
       if (!this.playing) {
         this.fileEl?.pause();
+        this.keepAlive?.pause();
         void ctx.suspend();
       }
     }, 600);
@@ -110,9 +165,13 @@ export class MusicEngine {
   }
 
   toggle() {
-    if (!this.ctx) this.unlock();
-    if (this.playing) this.pause();
-    else void this.play();
+    if (this.playing) {
+      this.pause();
+    } else {
+      // We're inside a tap: re-unlock so iOS lets the sound out.
+      this.unlock();
+      void this.play();
+    }
   }
 
   setVolume(v: number) {
@@ -137,6 +196,7 @@ export class MusicEngine {
   dispose() {
     if (this.timer) clearInterval(this.timer);
     this.fileEl?.pause();
+    this.keepAlive?.pause();
     void this.ctx?.close();
     this.ctx = null;
   }
@@ -374,4 +434,33 @@ export class MusicEngine {
     }
     return buffer;
   }
+}
+
+let silentUrl: string | null = null;
+
+/** A tiny silent WAV (0.5 s, 8 kHz, 8-bit mono) as a data URI. */
+function silentWavUrl() {
+  if (silentUrl) return silentUrl;
+  const samples = 4000;
+  const buf = new ArrayBuffer(44 + samples);
+  const v = new DataView(buf);
+  const str = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, "RIFF");
+  v.setUint32(4, 36 + samples, true);
+  str(8, "WAVE");
+  str(12, "fmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); // PCM
+  v.setUint16(22, 1, true); // mono
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  str(36, "data");
+  v.setUint32(40, samples, true);
+  for (let i = 0; i < samples; i++) v.setUint8(44 + i, 128); // 8-bit silence
+  let binary = "";
+  new Uint8Array(buf).forEach((b) => (binary += String.fromCharCode(b)));
+  silentUrl = `data:audio/wav;base64,${btoa(binary)}`;
+  return silentUrl;
 }
