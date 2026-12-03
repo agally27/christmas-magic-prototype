@@ -99,7 +99,10 @@ export class MusicEngine {
         void this.keepAlive?.play().catch(() => {});
       }
     };
-    ctx.addEventListener("statechange", revive);
+    ctx.addEventListener("statechange", () => {
+      revive();
+      this.emit();
+    });
     document.addEventListener("visibilitychange", revive);
   }
 
@@ -113,10 +116,15 @@ export class MusicEngine {
    */
   private enterPlaybackSession() {
     const nav = navigator as Navigator & { audioSession?: { type: string } };
-    try {
-      if (nav.audioSession) nav.audioSession.type = "playback";
-    } catch {
-      // Not supported: fall through to the <audio> technique.
+    if (nav.audioSession) {
+      // Modern Safari: ask for the playback category directly. Don't also
+      // play the <audio> fallback: starting it can interrupt Web Audio.
+      try {
+        nav.audioSession.type = "playback";
+        return;
+      } catch {
+        // Fall through to the <audio> technique.
+      }
     }
     if (!this.keepAlive) {
       const el = document.createElement("audio");
@@ -128,6 +136,41 @@ export class MusicEngine {
       this.keepAlive = el;
     }
     void this.keepAlive.play().catch(() => {});
+  }
+
+  /** True when the engine wants to play but the browser has paused the audio. */
+  get blocked() {
+    return this.playing && !!this.ctx && this.ctx.state !== "running";
+  }
+
+  /** Snapshot for the `?debug=audio` panel. */
+  diagnostics() {
+    const nav = navigator as Navigator & { audioSession?: { type: string; state?: string } };
+    return {
+      contextState: this.ctx?.state ?? "not created",
+      currentTime: this.ctx ? this.ctx.currentTime.toFixed(2) : "-",
+      sampleRate: this.ctx?.sampleRate ?? "-",
+      baseLatency: this.ctx && "baseLatency" in this.ctx ? this.ctx.baseLatency.toFixed(3) : "-",
+      masterGain: this.ctx ? this.master.gain.value.toFixed(2) : "-",
+      enginePlaying: this.playing,
+      track: this.trackId,
+      audioSession: nav.audioSession ? `${nav.audioSession.type} / ${nav.audioSession.state ?? "?"}` : "unsupported",
+      keepAlive: this.keepAlive ? (this.keepAlive.paused ? "paused" : "playing") : "not used",
+    };
+  }
+
+  /** A plain 1-second beep straight to the speakers, bypassing the music graph. */
+  testTone() {
+    this.unlock();
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.value = 660;
+    g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1);
+    osc.connect(g).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 1.05);
   }
 
   /** Play one silent sample: older WebKit only unlocks output once a source starts in a gesture. */

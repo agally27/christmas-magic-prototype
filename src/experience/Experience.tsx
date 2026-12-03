@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MusicEngine } from "@/audio/MusicEngine";
+import { AudioDebug } from "@/audio/AudioDebug";
 import { MusicPlayer } from "@/audio/MusicPlayer";
 import { EXAMPLE_GREETING, type GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
@@ -26,10 +27,12 @@ export default function Experience() {
   const [started, setStarted] = useState(false);
   const [curtain, setCurtain] = useState(false);
   const [editMode, setEditMode] = useState(false);
+  const [audioDebug, setAudioDebug] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setEditMode(params.has("edit"));
+    setAudioDebug(params.get("debug") === "audio");
     // `?at=30` previews a moment of the sequence (music waits for a tap).
     const at = params.get("at");
     if (at !== null && !Number.isNaN(Number(at))) {
@@ -111,6 +114,7 @@ export default function Experience() {
         )}
       </div>
 
+      {audioDebug && <AudioDebug engine={music} />}
       {editMode && <Editor config={config} onChange={setConfig} onReplay={replay} onFinale={skip} />}
 
       <div

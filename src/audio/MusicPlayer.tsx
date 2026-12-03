@@ -7,7 +7,7 @@ export function useMusic(engine: MusicEngine) {
   // Snapshot as a primitive string so React sees changes cheaply.
   useSyncExternalStore(
     engine.subscribe,
-    () => `${engine.playing}|${engine.volume}|${engine.trackId}`,
+    () => `${engine.playing}|${engine.blocked}|${engine.volume}|${engine.trackId}`,
     () => "",
   );
   return engine;
@@ -33,11 +33,11 @@ export function MusicPlayer({ engine, visible }: { engine: MusicEngine; visible:
     >
       <button
         type="button"
-        onClick={() => music.toggle()}
-        aria-label={music.playing ? "Pause music" : "Play music"}
+        onClick={() => (music.blocked ? music.unlock() : music.toggle())}
+        aria-label={music.blocked ? "Tap to enable sound" : music.playing ? "Pause music" : "Play music"}
         className="grid h-9 w-9 place-items-center rounded-full bg-gold-200/15 ring-1 ring-gold-300/40 transition hover:bg-gold-200/25"
       >
-        {music.playing ? (
+        {music.playing && !music.blocked ? (
           <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
             <rect x="2" y="1.5" width="2.6" height="9" rx="0.8" fill="currentColor" />
             <rect x="7.4" y="1.5" width="2.6" height="9" rx="0.8" fill="currentColor" />
@@ -64,13 +64,15 @@ export function MusicPlayer({ engine, visible }: { engine: MusicEngine; visible:
               style={{
                 height: "100%",
                 animationDelay: `${i * 0.17}s`,
-                animationPlayState: music.playing ? "running" : "paused",
-                opacity: music.playing ? 1 : 0.4,
+                animationPlayState: music.playing && !music.blocked ? "running" : "paused",
+                opacity: music.playing && !music.blocked ? 1 : 0.4,
               }}
             />
           ))}
         </span>
-        <span className="font-serif text-[15px] italic tracking-wide whitespace-nowrap">{music.track.title}</span>
+        <span className="font-serif text-[15px] italic tracking-wide whitespace-nowrap">
+          {music.blocked ? "Tap to enable sound" : music.track.title}
+        </span>
       </button>
 
       <div
