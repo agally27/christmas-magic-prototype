@@ -37,7 +37,7 @@ export const DEFAULT_NARRATION: Required<Narration> = {
 
 export const EXAMPLE_GREETING: GreetingConfig = {
   recipientName: "Kelly",
-  senderName: "Grandma & Grandpa",
+  senderName: "Andy and Theo Xxx",
   message:
     "May your Christmas be filled with warm lights,\nquiet snowfall and all the people you love.",
   subtitle: "Merry Christmas & a magical New Year",
