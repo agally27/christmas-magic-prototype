@@ -14,7 +14,7 @@ export const AFTERGLOW_DIR = new THREE.Vector3(0.35, 0, 1).normalize();
  * clouds. The horizon colour matches the scene fog so the world melts into
  * the sky.
  */
-export function Sky() {
+export function Sky({ aurora = 0 }: { aurora?: number }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -29,6 +29,7 @@ export function Sky() {
           uGlow: { value: new THREE.Color(PALETTE.afterglow) },
           uMoonDir: { value: MOON_DIR },
           uGlowDir: { value: AFTERGLOW_DIR },
+          uAurora: { value: aurora },
         },
         vertexShader: /* glsl */ `
           varying vec3 vDir;
@@ -41,6 +42,7 @@ export function Sky() {
         fragmentShader: /* glsl */ `
           uniform float uTime;
           uniform vec3 uZenith, uMid, uHorizon, uGlow, uMoonDir, uGlowDir;
+          uniform float uAurora;
           varying vec3 vDir;
 
           float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -103,6 +105,20 @@ export function Sky() {
             float s = stars(d, 140.0, 0.9, 0.12) + stars(d, 60.0, 0.975, 0.09) * 1.8;
             col += vec3(0.85, 0.9, 1.0) * s * starMask * 1.4;
 
+            // Aurora: slow folded curtains in the northern sky, green at the
+            // hem fading to violet at the top.
+            if (uAurora > 0.0) {
+              float az = atan(d.x, -d.z);
+              float fold = az * 2.2 + 0.6 * sin(az * 3.0 + uTime * 0.05) + fbm(vec2(az * 2.0, uTime * 0.02)) * 1.6;
+              float rays = pow(fbm(vec2(fold * 6.0, uTime * 0.08)), 2.0) * 2.2;
+              float hem = 0.12 + 0.08 * sin(fold * 1.3 + uTime * 0.07);
+              float band = smoothstep(hem - 0.03, hem + 0.02, h) * (1.0 - smoothstep(hem + 0.06, hem + 0.42, h));
+              float north = smoothstep(-0.25, 0.55, -d.z) * (0.55 + 0.45 * sin(az * 1.7 + 1.0));
+              float k = clamp((h - hem) / 0.4, 0.0, 1.0);
+              vec3 aur = mix(vec3(0.12, 0.95, 0.55), vec3(0.45, 0.25, 0.85), k);
+              col += aur * band * rays * north * uAurora * 0.55 * (1.0 - c * 0.7);
+            }
+
             col = mix(col, cloudCol, c * 0.75);
             col = mix(col, moonCol * 3.2, disc * (1.0 - c * 0.6));
 
@@ -115,8 +131,10 @@ export function Sky() {
           }
         `,
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
+  material.uniforms.uAurora.value = aurora;
 
   return (
     <mesh material={material} frustumCulled={false} renderOrder={-10}>

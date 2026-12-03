@@ -2,6 +2,9 @@
  * The engine's only input contract: a clock that advances through named
  * chapters. The world reads `time` every frame (no React re-renders); UI
  * subscribes to chapter changes, which happen a handful of times.
+ *
+ * Every world uses the same four chapter names, each with its own timing,
+ * so captions, the greeting reveal and the music work identically for all.
  */
 
 export type ChapterId = "prelude" | "opening" | "discovery" | "exploration" | "finale" | "epilogue";
@@ -12,15 +15,6 @@ export interface ChapterSpan {
   end: number;
 }
 
-export const CHAPTERS: ChapterSpan[] = [
-  { id: "opening", start: 0, end: 13 },
-  { id: "discovery", start: 13, end: 26 },
-  { id: "exploration", start: 26, end: 42 },
-  { id: "finale", start: 42, end: 52 },
-];
-
-export const SEQUENCE_END = CHAPTERS[CHAPTERS.length - 1].end;
-
 type Listener = () => void;
 
 export class Timeline {
@@ -29,8 +23,22 @@ export class Timeline {
   /** Wall-clock seconds since the world mounted; drives ambient animation. */
   elapsed = 0;
   playing = false;
+  readonly chapters: ChapterSpan[];
   private chapter: ChapterId = "prelude";
   private listeners = new Set<Listener>();
+
+  constructor(chapters: ChapterSpan[]) {
+    this.chapters = chapters;
+  }
+
+  /** Seconds at which the sequence ends and the epilogue begins. */
+  get end() {
+    return this.chapters[this.chapters.length - 1].end;
+  }
+
+  span(id: ChapterSpan["id"]) {
+    return this.chapters.find((c) => c.id === id)!;
+  }
 
   start() {
     this.time = 0;
@@ -47,8 +55,7 @@ export class Timeline {
 
   /** Jump straight to the greeting. */
   skipToFinale() {
-    const finale = CHAPTERS.find((c) => c.id === "finale")!;
-    this.time = Math.max(this.time, finale.start);
+    this.time = Math.max(this.time, this.span("finale").start);
     this.playing = true;
     this.update();
   }
@@ -70,8 +77,8 @@ export class Timeline {
   };
 
   private update() {
-    const span = CHAPTERS.find((c) => this.time >= c.start && this.time < c.end);
-    this.setChapter(span ? span.id : this.time >= SEQUENCE_END ? "epilogue" : "prelude");
+    const span = this.chapters.find((c) => this.time >= c.start && this.time < c.end);
+    this.setChapter(span ? span.id : this.time >= this.end ? "epilogue" : "prelude");
   }
 
   private setChapter(id: ChapterId) {

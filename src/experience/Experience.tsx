@@ -6,18 +6,21 @@ import { AudioDebug } from "@/audio/AudioDebug";
 import { MusicPlayer } from "@/audio/MusicPlayer";
 import { EXAMPLE_GREETING, type GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
-import { ChristmasWorld, Timeline } from "@/engine";
+import { Timeline } from "@/engine";
 import { Editor } from "./Editor";
 import { Captions, GreetingReveal, IntroGate, Letterbox } from "./Overlays";
 import { useChapter } from "./useChapter";
+import { WORLDS, type WorldId } from "./worlds";
 
 /**
  * Orchestrates one greeting: loads the personalisation, owns the timeline
  * and the music, and layers the overlays on top of the world. The world
  * itself never sees the greeting.
  */
-export default function Experience() {
-  const timeline = useMemo(() => new Timeline(), []);
+export default function Experience({ world: worldId = "village" }: { world?: WorldId }) {
+  const world = WORLDS[worldId];
+  const World = world.Component;
+  const timeline = useMemo(() => new Timeline(world.chapters), [world]);
   const music = useMemo(() => new MusicEngine(), []);
   const chapter = useChapter(timeline);
 
@@ -91,10 +94,10 @@ export default function Experience() {
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-night-950 select-none">
-      <ChristmasWorld timeline={timeline} onReady={() => setWorldReady(true)} />
+      <World timeline={timeline} onReady={() => setWorldReady(true)} />
 
       <Letterbox active={inJourney} />
-      <Captions chapter={chapter} config={config} />
+      <Captions chapter={chapter} chapters={world.chapters} config={config} defaults={world.narration} />
       <GreetingReveal config={config} visible={showGreeting} />
 
       <IntroGate config={config} ready={worldReady && configLoaded} visible={!started} onBegin={begin} />
@@ -111,6 +114,26 @@ export default function Experience() {
           >
             {chapter === "epilogue" ? "Replay ↺" : chapter === "finale" ? "" : "Skip ›"}
           </button>
+        )}
+      </div>
+
+      {/* Quiet hint once the journey is over, and a way back to the studio. */}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end justify-between gap-4 p-[max(1rem,env(safe-area-inset-bottom))] transition-opacity duration-[2000ms] sm:p-6 ${
+          chapter === "epilogue" ? "opacity-100 delay-[4000ms]" : "opacity-0"
+        }`}
+      >
+        <a
+          href="/"
+          data-ui
+          className={`font-sans text-[11px] tracking-[0.3em] text-gold-100/50 uppercase transition hover:text-gold-100 ${
+            chapter === "epilogue" ? "pointer-events-auto" : ""
+          }`}
+        >
+          ‹ Make your own
+        </a>
+        {world.hint && (
+          <p className="font-sans text-[11px] tracking-[0.3em] text-gold-100/40 uppercase max-sm:hidden">{world.hint}</p>
         )}
       </div>
 

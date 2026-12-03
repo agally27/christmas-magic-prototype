@@ -1,8 +1,8 @@
 "use client";
 
 import { Fragment } from "react";
-import { narrationFor, type GreetingConfig } from "@/config/greeting";
-import { CHAPTERS, type ChapterId } from "@/engine";
+import { narrationFor, type GreetingConfig, type Narration } from "@/config/greeting";
+import type { ChapterId, ChapterSpan } from "@/engine";
 
 /** The invitation shown over the hovering sky before the journey begins. */
 export function IntroGate({
@@ -77,11 +77,21 @@ export function Letterbox({ active }: { active: boolean }) {
 }
 
 /** One line of narration per chapter, timed to the chapter's length. */
-export function Captions({ chapter, config }: { chapter: ChapterId; config: GreetingConfig }) {
-  const narration = narrationFor(config);
+export function Captions({
+  chapter,
+  chapters,
+  config,
+  defaults,
+}: {
+  chapter: ChapterId;
+  chapters: ChapterSpan[];
+  config: GreetingConfig;
+  defaults?: Required<Narration>;
+}) {
+  const narration = narrationFor(config, defaults);
   const text =
     chapter === "opening" ? narration.opening : chapter === "discovery" ? narration.discovery : chapter === "exploration" ? narration.exploration : null;
-  const span = CHAPTERS.find((c) => c.id === chapter);
+  const span = chapters.find((c) => c.id === chapter);
   if (!text || !span) return null;
   const duration = span.end - span.start - 2.5;
   return (

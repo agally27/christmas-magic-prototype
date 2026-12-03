@@ -66,7 +66,8 @@ export function GlowField({ glows, intensity = 1 }: { glows: GlowSpec[]; intensi
             vStrength = flick * lit;
             vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
             gl_Position = projectionMatrix * mvPosition;
-            gl_PointSize = aParams.x * uScale / max(-mvPosition.z, 0.1);
+            // Halos scale with their group, so miniature scenes get miniature glows.
+            gl_PointSize = aParams.x * length(modelMatrix[0].xyz) * uScale / max(-mvPosition.z, 0.1);
             #include <fog_vertex>
           }
         `,

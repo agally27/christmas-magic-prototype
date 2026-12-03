@@ -1,17 +1,23 @@
 "use client";
 
-import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { Studio } from "@/studio/Studio";
 
-// WebGL and Web Audio are browser-only; render the experience on the client.
-const Experience = dynamic(() => import("@/experience/Experience"), {
-  ssr: false,
-  loading: () => (
-    <main className="fixed inset-0 grid place-items-center bg-night-950">
-      <p className="loading-shimmer font-serif text-lg italic tracking-wide">Lighting the lanterns…</p>
-    </main>
-  ),
-});
+/** Params that mean "play a greeting", from links made before the studio existed. */
+const GREETING_PARAMS = ["g", "greeting", "to", "from", "message", "subtitle", "music", "at", "edit", "debug", "quality"];
 
 export default function Page() {
-  return <Experience />;
+  const [mode, setMode] = useState<"checking" | "studio">("checking");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (GREETING_PARAMS.some((p) => params.has(p))) {
+      window.location.replace(`/village${window.location.search}`);
+      return;
+    }
+    setMode("studio");
+  }, []);
+
+  if (mode === "checking") return <main className="fixed inset-0 bg-night-950" />;
+  return <Studio />;
 }

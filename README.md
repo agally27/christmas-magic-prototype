@@ -1,6 +1,19 @@
 # Christmas Magic — Cinematic World Prototype
 
-A real-time, cinematic Christmas village that plays like a short animated film and ends on a personalised greeting. It is the first prototype of a platform for personalised animated greetings: **one reusable 3D world, any number of greetings**.
+A real-time, cinematic Christmas village that plays like a short animated film and ends on a personalised greeting. It is the first prototype of a platform for personalised animated greetings: **reusable worlds and cards, any number of greetings**.
+
+The home page is a small **studio**: write the greeting once (who it's for, who it's from, the message, a closing line and the music), then preview or copy a link for any of six formats:
+
+| Format | Route | What it is |
+| --- | --- | --- |
+| Winter Village | `/village` | The original 3D film: snowfall, the tree, the market and skaters on the lake (52 s) |
+| Lantern Night | `/lanterns` | The same valley on a clear night: aurora, and the villagers releasing ~200 paper sky lanterns (48 s) |
+| Snow Globe | `/snow-globe` | A candlelit snow globe on a velvet table with a miniature of the village inside. Shaken at key moments; tap to shake it yourself (46 s) |
+| Gilded Wreath | `/cards/wreath` | Flat card: a gold wreath draws itself, berries glint, gold dust rises |
+| Starlit Pine | `/cards/pine` | Flat card: a snowy fir with chasing lights, a pulsing star, shooting stars and snow |
+| Winter Postcard | `/cards/postcard` | Flat card: red-ink village sketch on cream with smoking chimneys, a stamp and a postmark. The back is the writing side |
+
+Cards glide in, tilt toward the pointer and turn over on a tap to show the message. The first tap starts the music.
 
 - Next.js 16 (App Router) · React 19 · TypeScript
 - Three.js r187 via React Three Fiber 9, Drei 10 and `@react-three/postprocessing`
@@ -22,19 +35,20 @@ Requires Node 20+ and a WebGL2-capable browser.
 
 | URL | What it does |
 | --- | --- |
-| `/` | The example greeting (for "Emma") |
-| `/?greeting=the-okafors` | Loads `public/greetings/the-okafors.json` at runtime |
-| `/?to=Sam&from=Alex&message=Merry%20Christmas!&music=silent-snowfall` | Override individual fields |
-| `/?g=<base64url JSON>` | A whole greeting packed into a shareable link |
-| `/?edit=1` | Opens the **Personalise** panel: edit text and music live, jump to the greeting, copy a share link |
-| `/?at=30` | Preview any moment of the sequence (seconds). Music waits for a tap |
-| `/?quality=low` or `high` | Force a rendering tier |
+| `/` | The studio (greeting form + format menu). Old links with greeting params (`/?to=…`, `/?g=…`) redirect to `/village` |
+| `/village` | The example greeting (for "Kelly") |
+| `/village?greeting=the-okafors` | Loads `public/greetings/the-okafors.json` at runtime |
+| `/lanterns?to=Sam&from=Alex&message=Merry%20Christmas!&music=silent-snowfall` | Override individual fields (works on every format) |
+| `/cards/pine?g=<base64url JSON>` | A whole greeting packed into a shareable link (what the studio produces) |
+| `/village?edit=1` | Opens the **Personalise** panel on a 3D world: edit text and music live, jump to the greeting, copy a share link |
+| `/snow-globe?at=30` | Preview any moment of a 3D sequence (seconds). Music waits for a tap |
+| `/village?quality=low` or `high` | Force a rendering tier |
 
-## The experience
+## The Winter Village experience
 
 | Time | Chapter | Camera | Caption |
 | --- | --- | --- | --- |
-| prelude | Invitation | Hovers in the night sky, moon and clouds | "A gift of Christmas magic for Emma" + *Open your gift* (this click starts the audio) |
+| prelude | Invitation | Hovers in the night sky, moon and clouds | "A gift of Christmas magic for Kelly" + *Open your gift* (this click starts the audio) |
 | 0–13 s | Opening | Tilts down from the moon and descends; the village lights switch on one by one | *Somewhere beneath a winter sky…* |
 | 13–26 s | Discovery | Glides down the lantern path, through the market, up to the tree | *…a little village is lighting up for Christmas.* |
 | 26–42 s | Exploration | Sweeps past the tree to the frozen lake, low along the ice among the skaters | *Laughter glides across the frozen lake,* |
@@ -47,38 +61,44 @@ On landscape screens the finale frames the tree right of centre, with the greeti
 
 ```
 src/
-  app/                  Next.js shell: layout (fonts), page (client-only mount), globals.css
+  app/                  Next.js shell: layout (fonts), one static route per format, globals.css
+  studio/               The home-page menu: greeting form, format tiles, share links
   config/               PERSONALISATION: pure data, no rendering
     greeting.ts           GreetingConfig type, defaults, validation (normaliseGreeting)
     loadGreeting.ts       Runtime resolution from URL / JSON / packed link
-  engine/               THE REUSABLE WORLD: knows nothing about greetings or UI
-    index.ts              Public API: ChristmasWorld, Timeline, quality tiers
-    World.tsx             <Canvas>, renderer, environment lighting, post-processing
-    timeline.ts           The engine's only input: a clock moving through chapters
+  engine/               THE REUSABLE WORLDS: know nothing about greetings or UI
+    index.ts              Public API: the three worlds and their chapters, Timeline, quality tiers
+    WorldCanvas.tsx       Shared <Canvas>: renderer, adaptive DPR, environment, camera director, post-processing
+    World.tsx             Winter Village (ChristmasWorld)
+    worlds/               VillageScene (shared valley), LanternWorld, SnowGlobeWorld
+    timeline.ts           The engine's only input: a clock moving through each world's chapters
     layout.ts             Where everything is: terrain height, paths, cottages, stalls, lamps, lake
     palette.ts            The colour script for the whole scene
     quality.ts            High/low tiers + device detection
-    camera/               Shot list (Hermite-spline keyframes) + CameraDirector
+    camera/               Shot lists per world (Hermite-spline keyframes + epilogue orbit) + CameraDirector
     scene/                Sky, Lighting, Terrain, Snowfall, Atmosphere (mist, mountains), Glow
-    props/                ChristmasTree, Village/cottage, Market, Lamps, FrozenLake, Skaters, PineForest, Bulbs
+    props/                ChristmasTree, Village/cottage, Market, Lamps, FrozenLake, Skaters, PineForest, Bulbs, SkyLanterns
     materials/            Shared shaders: snow glitter, wind sway, window glow, twinkling bulbs
     utils/                Seeded random/noise, geometry builders, canvas textures
   audio/                MusicEngine (Web Audio), original scores, track registry, MusicPlayer UI
-  experience/           Orchestration: loads the config, owns Timeline + MusicEngine, overlays
+  experience/           Orchestration for 3D worlds: world registry (worlds.ts), Timeline + MusicEngine, overlays
+  cards/                2D cards: CardExperience shell, SnowCanvas, the three designs (SVG + CSS animation)
 public/greetings/       Example greetings loaded at runtime (stand-in for a future API)
+public/previews/        Thumbnails of the 3D worlds for the studio menu (captured from the app)
 ```
 
 ### Separation of personalisation and rendering
 
-`<ChristmasWorld timeline={timeline} />` takes no greeting data at all. It renders the same world and runs the same camera sequence for every greeting. All personal content (names, message, subtitle, captions, music choice) lives in a `GreetingConfig`. Only the HTML overlay layer and the music engine read it. As a result:
+`<ChristmasWorld timeline={timeline} />` (and likewise `LanternWorld`, `SnowGlobeWorld`) takes no greeting data at all. It renders the same world and runs the same camera sequence for every greeting. All personal content (names, message, subtitle, captions, music choice) lives in a `GreetingConfig`. Only the HTML overlay layer and the music engine read it. As a result:
 
 - A greeting can change at runtime with no rebuild (try `?edit=1`, or edit a JSON file in `public/greetings/` and reload).
 - In the SaaS platform, `loadGreeting` becomes an API call; `normaliseGreeting` already treats all input as untrusted (trimming, length limits, whitelisted music).
-- New worlds (a different village, a different season) can implement the same `Timeline` contract and reuse the whole experience and audio layer.
+- New worlds implement the same `Timeline` contract and reuse the whole experience and audio layer. Adding one means: a scene inside `WorldCanvas`, a `ShotList`, chapter timings, and an entry in `src/experience/worlds.ts` (title, default captions, hint). Lantern Night and Snow Globe were built exactly this way; the snow globe even reuses the cottage and tree generators at 1:16 scale.
+- Cards read the same `GreetingConfig`, so one studio link format works for every world and card.
 
 ### Timeline contract
 
-`Timeline` is a tiny mutable clock. The engine advances it inside the render loop and reads `time` every frame, with no React re-renders. The UI subscribes to chapter changes, which happen about five times per playthrough, via `useSyncExternalStore`. `start()`, `seek(t)` and `skipToFinale()` are the only controls.
+`Timeline` is a tiny mutable clock, constructed with the world's chapter timings (every world uses the same four chapter names, so captions and the greeting reveal work everywhere). The engine advances it inside the render loop and reads `time` every frame, with no React re-renders. The UI subscribes to chapter changes, which happen about five times per playthrough, via `useSyncExternalStore`. `start()`, `seek(t)` and `skipToFinale()` are the only controls.
 
 ## Rendering techniques
 

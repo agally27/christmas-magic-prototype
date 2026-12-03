@@ -10,6 +10,8 @@ export const worldUniforms = {
   uLights: { value: 0.35 },
   /** Extra sparkle/brightness on the tree during the finale. */
   uTreeGlow: { value: 0 },
+  /** Seconds into the sequence (timeline time), for choreographed effects. */
+  uSeq: { value: 0 },
 };
 
 const FOG_FRAG = /* glsl */ `

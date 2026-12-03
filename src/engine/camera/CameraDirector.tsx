@@ -3,9 +3,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { CHAPTERS, SEQUENCE_END, type Timeline } from "../timeline";
+import type { Timeline } from "../timeline";
 import { worldUniforms } from "../materials/shared";
-import { KEYFRAMES, ORBIT, sampleShot } from "./shots";
+import { sampleShot, type ShotList } from "./shots";
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -17,7 +17,9 @@ const smoothstep = (a: number, b: number, x: number) => {
  * Layers, from bottom to top:
  *   shot spline → epilogue orbit → pointer parallax → handheld breathing.
  */
-export function CameraDirector({ timeline }: { timeline: Timeline }) {
+export function CameraDirector({ timeline, shots }: { timeline: Timeline; shots: ShotList }) {
+  const { keyframes: KEYFRAMES, orbit: ORBIT } = shots;
+  const scale = shots.scale ?? 1;
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const size = useThree((s) => s.size);
 
@@ -61,7 +63,7 @@ export function CameraDirector({ timeline }: { timeline: Timeline }) {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  }, [state]);
+  }, [state, ORBIT]);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
@@ -69,11 +71,13 @@ export function CameraDirector({ timeline }: { timeline: Timeline }) {
     const t = timeline.time;
     const e = timeline.elapsed;
     worldUniforms.uTime.value = e;
+    worldUniforms.uSeq.value = timeline.playing ? t : 0;
 
     // The village lights come on during the opening.
-    const opening = CHAPTERS[0];
+    const SEQUENCE_END = timeline.end;
+    const opening = timeline.span("opening");
     worldUniforms.uLights.value = timeline.playing ? 0.3 + 0.7 * smoothstep(opening.start + 3, opening.end + 2, t) : 0.3;
-    const finale = CHAPTERS[CHAPTERS.length - 1];
+    const finale = timeline.span("finale");
     worldUniforms.uTreeGlow.value =
       smoothstep(finale.start + 2, finale.start + 7, t) * (0.85 + 0.15 * Math.sin(e * 1.4));
 
@@ -81,11 +85,11 @@ export function CameraDirector({ timeline }: { timeline: Timeline }) {
     if (!timeline.playing) {
       // Prelude: hover gently at the first frame while the invitation shows.
       const k = KEYFRAMES[0];
-      state.pos.set(k.pos[0] + Math.sin(e * 0.13) * 1.5, k.pos[1] + Math.sin(e * 0.21) * 0.6, k.pos[2]);
+      state.pos.set(k.pos[0] + Math.sin(e * 0.13) * 1.5 * scale, k.pos[1] + Math.sin(e * 0.21) * 0.6 * scale, k.pos[2]);
       state.target.set(...k.target);
       fov = k.fov;
     } else if (t < SEQUENCE_END) {
-      fov = sampleShot(t, state.pos, state.target);
+      fov = sampleShot(shots, t, state.pos, state.target);
     } else {
       const te = t - SEQUENCE_END;
       const ease = smoothstep(0, 8, te);
@@ -93,7 +97,7 @@ export function CameraDirector({ timeline }: { timeline: Timeline }) {
       const angle = ORBIT.startAngle + Math.sin(te * ORBIT.speed) * ORBIT.swing * ease + state.smoothDrag;
       state.pos.set(
         ORBIT.target.x + Math.sin(angle) * ORBIT.radius,
-        ORBIT.height + Math.sin(te * 0.07) * 0.5 * ease,
+        ORBIT.height + Math.sin(te * 0.07) * 0.5 * scale * ease,
         ORBIT.target.z + Math.cos(angle) * ORBIT.radius,
       );
       state.target.copy(ORBIT.target);
@@ -120,12 +124,12 @@ export function CameraDirector({ timeline }: { timeline: Timeline }) {
         const narrow = THREE.MathUtils.clamp((1.05 - aspect) / 0.5, 0, 1);
         const back = 1 + 0.55 * compose * narrow;
         camera.position.sub(state.target).multiplyScalar(back).add(state.target);
-        camera.position.y += 1.5 * compose * narrow;
+        camera.position.y += 1.5 * scale * compose * narrow;
         state.target.y -= dist * 0.1 * compose;
       }
       camera.lookAt(state.target);
     }
-    const amount = THREE.MathUtils.clamp(dist * 0.03, 0.3, 1.4);
+    const amount = THREE.MathUtils.clamp(dist * 0.03, 0.3 * scale, 1.4 * scale);
     camera.position
       .addScaledVector(state.right, state.smoothPointer.x * amount)
       .addScaledVector(state.up, state.smoothPointer.y * amount * 0.45);

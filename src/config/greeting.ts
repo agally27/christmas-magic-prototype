@@ -15,7 +15,7 @@ export interface Narration {
 }
 
 export interface GreetingConfig {
-  /** Who the greeting is for, e.g. "Emma". */
+  /** Who the greeting is for, e.g. "Kelly". */
   recipientName: string;
   /** Who sent it, e.g. "The Harrington Family". */
   senderName: string;
@@ -36,7 +36,7 @@ export const DEFAULT_NARRATION: Required<Narration> = {
 };
 
 export const EXAMPLE_GREETING: GreetingConfig = {
-  recipientName: "Emma",
+  recipientName: "Kelly",
   senderName: "Grandma & Grandpa",
   message:
     "May your Christmas be filled with warm lights,\nquiet snowfall and all the people you love.",
@@ -89,8 +89,11 @@ export function normaliseGreeting(
   };
 }
 
-export function narrationFor(config: GreetingConfig): Required<Narration> {
-  return { ...DEFAULT_NARRATION, ...stripUndefined(config.narration ?? {}) };
+export function narrationFor(
+  config: GreetingConfig,
+  defaults: Required<Narration> = DEFAULT_NARRATION,
+): Required<Narration> {
+  return { ...defaults, ...stripUndefined(config.narration ?? {}) };
 }
 
 function stripUndefined<T extends object>(obj: T): Partial<T> {

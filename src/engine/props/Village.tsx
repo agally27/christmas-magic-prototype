@@ -98,7 +98,7 @@ function ChimneySmoke({ chimneys }: { chimneys: THREE.Vector3[] }) {
           p.z += life * 1.5 + cos(life * 5.0 + aParams.x * 20.0) * 0.3 * life;
           vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mvPosition;
-          gl_PointSize = (0.8 + life * 4.5) * uScale / max(-mvPosition.z, 0.1);
+          gl_PointSize = (0.8 + life * 4.5) * length(modelMatrix[0].xyz) * uScale / max(-mvPosition.z, 0.1);
           vAlpha = smoothstep(0.0, 0.08, life) * (1.0 - smoothstep(0.45, 1.0, life)) * step(0.01, aParams.y);
           #include <fog_vertex>
         }
