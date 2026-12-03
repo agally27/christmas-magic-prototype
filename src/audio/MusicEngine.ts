@@ -1,0 +1,377 @@
+import type { TrackId } from "@/config/greeting";
+import type { Score } from "./scores";
+import { TRACKS, type Track } from "./tracks";
+
+/**
+ * A small Web Audio music engine.
+ *
+ * - Nothing is created until `unlock()` runs inside a user gesture, so the
+ *   browser's autoplay policy is always respected.
+ * - Procedural tracks are performed with a lookahead scheduler: music box
+ *   (additive bell partials), a warm analogue-style pad, soft bass, sparse
+ *   high "sleigh bell" twinkles, all through a generated hall reverb.
+ * - File tracks stream through an <audio> element into the same chain.
+ */
+
+type Listener = () => void;
+
+interface ScheduledEvent {
+  beat: number;
+  play: (time: number, secPerBeat: number) => void;
+}
+
+const midiToHz = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
+
+export class MusicEngine {
+  private ctx: AudioContext | null = null;
+  private master!: GainNode;
+  private input!: GainNode;
+  private bus: GainNode | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private fileEl: HTMLAudioElement | null = null;
+  private listeners = new Set<Listener>();
+
+  private score: Score | null = null;
+  private events: ScheduledEvent[] = [];
+  private eventIndex = 0;
+  private loopStart = 0;
+  private loopIndex = 0;
+  private seed = 1;
+
+  playing = false;
+  volume = 0.7;
+  trackId: TrackId = "starlight-waltz";
+
+  get track(): Track {
+    return TRACKS[this.trackId];
+  }
+
+  subscribe = (fn: Listener) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+
+  private emit() {
+    this.listeners.forEach((fn) => fn());
+  }
+
+  /** Must be called from a user gesture (click / tap / key). */
+  unlock() {
+    if (this.ctx) {
+      void this.ctx.resume();
+      return;
+    }
+    const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctor();
+    this.ctx = ctx;
+
+    const compressor = ctx.createDynamicsCompressor();
+    compressor.threshold.value = -16;
+    compressor.ratio.value = 3;
+    this.master = ctx.createGain();
+    this.master.gain.value = 0;
+    this.master.connect(compressor).connect(ctx.destination);
+
+    this.input = ctx.createGain();
+    const dry = ctx.createGain();
+    dry.gain.value = 0.75;
+    const reverb = ctx.createConvolver();
+    reverb.buffer = this.impulse(3.4);
+    const wet = ctx.createGain();
+    wet.gain.value = 0.5;
+    this.input.connect(dry).connect(this.master);
+    this.input.connect(reverb).connect(wet).connect(this.master);
+  }
+
+  async play(trackId: TrackId = this.trackId) {
+    if (!this.ctx) return;
+    await this.ctx.resume();
+    if (trackId !== this.trackId || !this.bus) this.load(trackId);
+    if (this.fileEl) void this.fileEl.play();
+    this.fadeTo(this.track.kind === "none" ? 0 : this.volume, 1.2);
+    this.playing = this.track.kind !== "none";
+    this.emit();
+  }
+
+  pause() {
+    if (!this.ctx || !this.playing) return;
+    this.playing = false;
+    this.fadeTo(0, 0.5);
+    const ctx = this.ctx;
+    setTimeout(() => {
+      if (!this.playing) {
+        this.fileEl?.pause();
+        void ctx.suspend();
+      }
+    }, 600);
+    this.emit();
+  }
+
+  toggle() {
+    if (!this.ctx) this.unlock();
+    if (this.playing) this.pause();
+    else void this.play();
+  }
+
+  setVolume(v: number) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.ctx && this.playing) this.fadeTo(this.volume, 0.1);
+    this.emit();
+  }
+
+  /** Change track; plays immediately if music is already on. */
+  setTrack(trackId: TrackId) {
+    if (trackId === this.trackId && this.bus) return;
+    this.trackId = trackId;
+    if (this.ctx && this.playing) {
+      this.load(trackId);
+      if (this.fileEl) void this.fileEl.play();
+      this.playing = this.track.kind !== "none";
+      if (!this.playing) this.fadeTo(0, 0.5);
+    }
+    this.emit();
+  }
+
+  dispose() {
+    if (this.timer) clearInterval(this.timer);
+    this.fileEl?.pause();
+    void this.ctx?.close();
+    this.ctx = null;
+  }
+
+  /* ---------------------------------------------------------------------- */
+
+  private fadeTo(value: number, seconds: number) {
+    if (!this.ctx) return;
+    const g = this.master.gain;
+    const now = this.ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(value * 0.9, now + seconds);
+  }
+
+  private load(trackId: TrackId) {
+    const ctx = this.ctx!;
+    this.trackId = trackId;
+    // Fade the previous bus out; its future notes are silenced with it.
+    if (this.bus) {
+      const old = this.bus;
+      old.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+      setTimeout(() => old.disconnect(), 2500);
+    }
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    this.fileEl?.pause();
+    this.fileEl = null;
+
+    this.bus = ctx.createGain();
+    this.bus.connect(this.input);
+    const track = this.track;
+
+    if (track.kind === "procedural") {
+      this.score = track.score;
+      this.loopIndex = 0;
+      this.seed = 7;
+      this.events = this.compose(track.score, 0);
+      this.eventIndex = 0;
+      this.loopStart = ctx.currentTime + 0.15;
+      this.timer = setInterval(() => this.schedule(), 40);
+      this.schedule();
+    } else if (track.kind === "file") {
+      const el = new Audio(track.src);
+      el.loop = true;
+      el.crossOrigin = "anonymous";
+      ctx.createMediaElementSource(el).connect(this.bus);
+      this.fileEl = el;
+    }
+  }
+
+  private schedule() {
+    const ctx = this.ctx;
+    const score = this.score;
+    if (!ctx || !score || !this.bus) return;
+    const secPerBeat = 60 / score.bpm;
+    const loopBeats = score.bars.length * score.beatsPerBar;
+    const horizon = ctx.currentTime + 0.25;
+    for (;;) {
+      if (this.eventIndex >= this.events.length) {
+        this.loopStart += loopBeats * secPerBeat;
+        this.loopIndex++;
+        this.events = this.compose(score, this.loopIndex);
+        this.eventIndex = 0;
+      }
+      const ev = this.events[this.eventIndex];
+      const time = this.loopStart + ev.beat * secPerBeat;
+      if (time > horizon) break;
+      if (time > ctx.currentTime - 0.05) ev.play(time, secPerBeat);
+      this.eventIndex++;
+    }
+  }
+
+  private rand() {
+    this.seed = (this.seed * 16807) % 2147483647;
+    return this.seed / 2147483647;
+  }
+
+  /** Turns a score into timed events, varying each repeat a little. */
+  private compose(score: Score, loop: number): ScheduledEvent[] {
+    const events: ScheduledEvent[] = [];
+    const bpb = score.beatsPerBar;
+    // Repeats lift the melody an octave and add a gentle counterline.
+    const lift = loop % 2 === 1 ? 12 : 0;
+    const firstTime = loop === 0;
+
+    score.bars.forEach((bar, bi) => {
+      const start = bi * bpb;
+      events.push({ beat: start, play: (t, spb) => this.pad(t, bar.chord, bpb * spb * 1.05, firstTime && bi < 2 ? 0.6 : 1) });
+      events.push({ beat: start, play: (t, spb) => this.bass(t, bar.bass, bpb * spb) });
+
+      if (score.accompaniment === "waltz") {
+        const upper = bar.chord.slice(1).map((n) => n + 12);
+        for (let b = 1; b < bpb; b++) {
+          events.push({
+            beat: start + b,
+            play: (t) => upper.forEach((n, k) => this.bell(t + k * 0.012, n, 0.16, 1.2, -0.3 + k * 0.3)),
+          });
+        }
+      } else {
+        const tones = bar.chord.map((n) => n + 12);
+        const pattern = [0, 1, 2, 3, 2, 1, 2, 3];
+        pattern.forEach((p, k) => {
+          events.push({ beat: start + k * (bpb / pattern.length), play: (t) => this.bell(t, tones[p], 0.12, 1.6, (k % 2 ? 0.35 : -0.35)) });
+        });
+      }
+
+      let beat = start;
+      for (const [note, dur] of bar.melody) {
+        if (note !== null) {
+          const n = note + lift;
+          const vel = lift ? 0.3 : 0.42;
+          events.push({ beat, play: (t, spb) => this.bell(t, n, vel, Math.max(1.4, dur * spb * 1.6), 0.05) });
+          // On repeats, a soft lower third doubles the tune.
+          if (lift && this.rand() > 0.35) {
+            events.push({ beat, play: (t, spb) => this.bell(t, note - 3, 0.13, Math.max(1.2, dur * spb * 1.2), -0.15) });
+          }
+        }
+        beat += dur;
+      }
+
+      // Occasional high twinkles, like distant sleigh bells.
+      if (this.rand() > 0.45) {
+        const n = bar.chord[1 + Math.floor(this.rand() * 3)] + 36;
+        const off = this.rand() * bpb;
+        events.push({ beat: start + off, play: (t) => this.bell(t, n, 0.05, 0.8, this.rand() * 1.6 - 0.8) });
+      }
+    });
+    return events.sort((a, b) => a.beat - b.beat);
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /*  Instruments                                                           */
+  /* ---------------------------------------------------------------------- */
+
+  private bell(time: number, midi: number, velocity: number, length: number, pan = 0) {
+    const ctx = this.ctx!;
+    const f = midiToHz(midi);
+    const out = ctx.createGain();
+    out.gain.value = velocity * 0.32;
+    const panner = ctx.createStereoPanner();
+    panner.pan.value = pan;
+    out.connect(panner).connect(this.bus!);
+    const partials: [number, number, number][] = [
+      [1, 1, 1],
+      [2, 0.36, 0.55],
+      [3, 0.14, 0.35],
+      [4.16, 0.09, 0.2],
+      [5.43, 0.05, 0.12],
+    ];
+    for (const [ratio, amp, decay] of partials) {
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = f * ratio;
+      osc.detune.value = (Math.random() - 0.5) * 6;
+      const g = ctx.createGain();
+      const end = time + length * decay + 0.05;
+      g.gain.setValueAtTime(0, time);
+      g.gain.linearRampToValueAtTime(amp, time + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      osc.connect(g).connect(out);
+      osc.start(time);
+      osc.stop(end + 0.05);
+    }
+    setTimeout(() => panner.disconnect(), (time - ctx.currentTime + length + 0.5) * 1000);
+  }
+
+  private pad(time: number, notes: number[], length: number, level = 1) {
+    const ctx = this.ctx!;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(500, time);
+    filter.frequency.linearRampToValueAtTime(1100, time + length * 0.5);
+    filter.frequency.linearRampToValueAtTime(650, time + length + 1.5);
+    filter.Q.value = 0.4;
+    const g = ctx.createGain();
+    const peak = 0.05 * level;
+    g.gain.setValueAtTime(0, time);
+    g.gain.linearRampToValueAtTime(peak, time + Math.min(1.4, length * 0.45));
+    g.gain.setValueAtTime(peak, time + length);
+    g.gain.linearRampToValueAtTime(0, time + length + 1.8);
+    filter.connect(g).connect(this.bus!);
+    for (const n of notes) {
+      for (const detune of [-7, 7]) {
+        const osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.value = midiToHz(n);
+        osc.detune.value = detune;
+        osc.connect(filter);
+        osc.start(time);
+        osc.stop(time + length + 2);
+      }
+    }
+  }
+
+  private bass(time: number, midi: number, length: number) {
+    const ctx = this.ctx!;
+    const f = midiToHz(midi);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, time);
+    g.gain.linearRampToValueAtTime(0.2, time + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + length * 1.1);
+    g.connect(this.bus!);
+    const a = ctx.createOscillator();
+    a.type = "sine";
+    a.frequency.value = f;
+    const b = ctx.createOscillator();
+    b.type = "triangle";
+    b.frequency.value = f * 2;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.18;
+    a.connect(g);
+    b.connect(bg).connect(g);
+    a.start(time);
+    b.start(time);
+    a.stop(time + length * 1.15);
+    b.stop(time + length * 1.15);
+  }
+
+  /** Stereo hall impulse response: decaying, slightly darkened noise. */
+  private impulse(seconds: number) {
+    const ctx = this.ctx!;
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const buffer = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buffer.getChannelData(ch);
+      let last = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / length;
+        const white = Math.random() * 2 - 1;
+        last = last * 0.55 + white * 0.45;
+        data[i] = last * Math.pow(1 - t, 2.6) * (i < rate * 0.01 ? i / (rate * 0.01) : 1);
+      }
+    }
+    return buffer;
+  }
+}

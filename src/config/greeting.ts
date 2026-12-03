@@ -1,0 +1,98 @@
+/**
+ * Personalisation contract.
+ *
+ * A GreetingConfig is pure data. It never touches the 3D engine: the same
+ * world renders for every greeting, and only this object changes. In the
+ * future SaaS platform this is what a database row / API response produces.
+ */
+
+export type TrackId = "starlight-waltz" | "silent-snowfall" | "none";
+
+export interface Narration {
+  opening?: string;
+  discovery?: string;
+  exploration?: string;
+}
+
+export interface GreetingConfig {
+  /** Who the greeting is for, e.g. "Emma". */
+  recipientName: string;
+  /** Who sent it, e.g. "The Harrington Family". */
+  senderName: string;
+  /** The main personal message. Line breaks are respected. */
+  message: string;
+  /** Optional line shown beneath the greeting, e.g. "Merry Christmas & a Happy New Year". */
+  subtitle?: string;
+  /** Soundtrack chosen for this greeting. */
+  music: TrackId;
+  /** Optional captions for the cinematic chapters. Defaults are used when omitted. */
+  narration?: Narration;
+}
+
+export const DEFAULT_NARRATION: Required<Narration> = {
+  opening: "Somewhere beneath a winter sky…",
+  discovery: "…a little village is lighting up for Christmas.",
+  exploration: "Laughter glides across the frozen lake,",
+};
+
+export const EXAMPLE_GREETING: GreetingConfig = {
+  recipientName: "Emma",
+  senderName: "Grandma & Grandpa",
+  message:
+    "May your Christmas be filled with warm lights,\nquiet snowfall and all the people you love.",
+  subtitle: "Merry Christmas & a magical New Year",
+  music: "starlight-waltz",
+};
+
+const TRACK_IDS: TrackId[] = ["starlight-waltz", "silent-snowfall", "none"];
+
+const LIMITS = { name: 60, message: 400, subtitle: 120, narration: 120 } as const;
+
+function cleanText(value: unknown, max: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.replace(/\r\n/g, "\n").trim();
+  if (!trimmed) return undefined;
+  return trimmed.slice(0, max);
+}
+
+/**
+ * Accepts untrusted input (URL params, JSON files, future API payloads) and
+ * returns a safe, complete config. Unknown fields are ignored; missing fields
+ * fall back to `base`.
+ */
+export function normaliseGreeting(
+  input: unknown,
+  base: GreetingConfig = EXAMPLE_GREETING,
+): GreetingConfig {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const rawNarration = (raw.narration && typeof raw.narration === "object"
+    ? raw.narration
+    : {}) as Record<string, unknown>;
+
+  const music = TRACK_IDS.includes(raw.music as TrackId) ? (raw.music as TrackId) : base.music;
+
+  const narration: Narration = {
+    opening: cleanText(rawNarration.opening, LIMITS.narration) ?? base.narration?.opening,
+    discovery: cleanText(rawNarration.discovery, LIMITS.narration) ?? base.narration?.discovery,
+    exploration:
+      cleanText(rawNarration.exploration, LIMITS.narration) ?? base.narration?.exploration,
+  };
+
+  return {
+    recipientName: cleanText(raw.recipientName, LIMITS.name) ?? base.recipientName,
+    senderName: cleanText(raw.senderName, LIMITS.name) ?? base.senderName,
+    message: cleanText(raw.message, LIMITS.message) ?? base.message,
+    subtitle:
+      raw.subtitle === "" ? undefined : cleanText(raw.subtitle, LIMITS.subtitle) ?? base.subtitle,
+    music,
+    narration,
+  };
+}
+
+export function narrationFor(config: GreetingConfig): Required<Narration> {
+  return { ...DEFAULT_NARRATION, ...stripUndefined(config.narration ?? {}) };
+}
+
+function stripUndefined<T extends object>(obj: T): Partial<T> {
+  return Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined)) as Partial<T>;
+}

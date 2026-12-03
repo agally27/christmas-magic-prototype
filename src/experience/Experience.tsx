@@ -1,0 +1,121 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { MusicEngine } from "@/audio/MusicEngine";
+import { MusicPlayer } from "@/audio/MusicPlayer";
+import { EXAMPLE_GREETING, type GreetingConfig } from "@/config/greeting";
+import { loadGreeting } from "@/config/loadGreeting";
+import { ChristmasWorld, Timeline } from "@/engine";
+import { Editor } from "./Editor";
+import { Captions, GreetingReveal, IntroGate, Letterbox } from "./Overlays";
+import { useChapter } from "./useChapter";
+
+/**
+ * Orchestrates one greeting: loads the personalisation, owns the timeline
+ * and the music, and layers the overlays on top of the world. The world
+ * itself never sees the greeting.
+ */
+export default function Experience() {
+  const timeline = useMemo(() => new Timeline(), []);
+  const music = useMemo(() => new MusicEngine(), []);
+  const chapter = useChapter(timeline);
+
+  const [config, setConfig] = useState<GreetingConfig>(EXAMPLE_GREETING);
+  const [configLoaded, setConfigLoaded] = useState(false);
+  const [worldReady, setWorldReady] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [curtain, setCurtain] = useState(false);
+  const [editMode, setEditMode] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setEditMode(params.has("edit"));
+    // `?at=30` previews a moment of the sequence (music waits for a tap).
+    const at = params.get("at");
+    if (at !== null && !Number.isNaN(Number(at))) {
+      timeline.seek(Number(at));
+      setStarted(true);
+    }
+    if (process.env.NODE_ENV !== "production") {
+      (window as unknown as { __timeline: Timeline }).__timeline = timeline;
+    }
+    let cancelled = false;
+    loadGreeting(window.location.search).then((c) => {
+      if (cancelled) return;
+      setConfig(c);
+      music.trackId = c.music;
+      setConfigLoaded(true);
+    });
+    return () => {
+      cancelled = true;
+      music.dispose();
+    };
+  }, [music, timeline]);
+
+  // Live edits to the music choice switch tracks without a reload.
+  useEffect(() => {
+    music.setTrack(config.music);
+  }, [config.music, music]);
+
+  const begin = useCallback(() => {
+    // This runs inside the click: the only moment audio is allowed to start.
+    music.unlock();
+    void music.play(config.music);
+    timeline.start();
+    setStarted(true);
+  }, [music, timeline, config.music]);
+
+  const replay = useCallback(() => {
+    setCurtain(true);
+    setTimeout(() => {
+      timeline.start();
+      setStarted(true);
+      setCurtain(false);
+    }, 900);
+  }, [timeline]);
+
+  const skip = useCallback(() => {
+    if (!started) {
+      music.unlock();
+      void music.play(config.music);
+      setStarted(true);
+    }
+    timeline.skipToFinale();
+  }, [timeline, started, music, config.music]);
+
+  const inJourney = started && chapter !== "finale" && chapter !== "epilogue" && chapter !== "prelude";
+  const showGreeting = chapter === "finale" || chapter === "epilogue";
+
+  return (
+    <main className="fixed inset-0 overflow-hidden bg-night-950 select-none">
+      <ChristmasWorld timeline={timeline} onReady={() => setWorldReady(true)} />
+
+      <Letterbox active={inJourney} />
+      <Captions chapter={chapter} config={config} />
+      <GreetingReveal config={config} visible={showGreeting} />
+
+      <IntroGate config={config} ready={worldReady && configLoaded} visible={!started} onBegin={begin} />
+
+      {/* Top-right controls: music and a quiet skip / replay. */}
+      <div className="pointer-events-none absolute top-0 right-0 z-40 flex items-center gap-3 p-[max(1rem,env(safe-area-inset-top))] sm:p-6">
+        <MusicPlayer engine={music} visible={started} />
+        {started && (
+          <button
+            type="button"
+            data-ui
+            onClick={chapter === "epilogue" ? replay : skip}
+            className="pointer-events-auto rounded-full px-3 py-2 font-sans text-[11px] tracking-[0.3em] text-gold-100/60 uppercase transition hover:text-gold-100"
+          >
+            {chapter === "epilogue" ? "Replay ↺" : chapter === "finale" ? "" : "Skip ›"}
+          </button>
+        )}
+      </div>
+
+      {editMode && <Editor config={config} onChange={setConfig} onReplay={replay} onFinale={skip} />}
+
+      <div
+        className={`pointer-events-none absolute inset-0 z-50 bg-black transition-opacity duration-700 ${curtain ? "opacity-100" : "opacity-0"}`}
+      />
+    </main>
+  );
+}

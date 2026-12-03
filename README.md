@@ -1,0 +1,135 @@
+# Christmas Magic — Cinematic World Prototype
+
+A real-time, cinematic Christmas village that plays like a short animated film and ends on a personalised greeting. It is the first prototype of a platform for personalised animated greetings: **one reusable 3D world, any number of greetings**.
+
+- Next.js 16 (App Router) · React 19 · TypeScript
+- Three.js r187 via React Three Fiber 9, Drei 10 and `@react-three/postprocessing`
+- Tailwind CSS 4 for the interface layer
+- No 3D model, texture or audio files: every asset is generated at runtime (see [Assets](#assets))
+
+## Running it
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start   # production
+npm run typecheck
+```
+
+Requires Node 20+ and a WebGL2-capable browser.
+
+### Useful URLs
+
+| URL | What it does |
+| --- | --- |
+| `/` | The example greeting (for "Emma") |
+| `/?greeting=the-okafors` | Loads `public/greetings/the-okafors.json` at runtime |
+| `/?to=Sam&from=Alex&message=Merry%20Christmas!&music=silent-snowfall` | Override individual fields |
+| `/?g=<base64url JSON>` | A whole greeting packed into a shareable link |
+| `/?edit=1` | Opens the **Personalise** panel: edit text and music live, jump to the greeting, copy a share link |
+| `/?at=30` | Preview any moment of the sequence (seconds). Music waits for a tap |
+| `/?quality=low` or `high` | Force a rendering tier |
+
+## The experience
+
+| Time | Chapter | Camera | Caption |
+| --- | --- | --- | --- |
+| prelude | Invitation | Hovers in the night sky, moon and clouds | "A gift of Christmas magic for Emma" + *Open your gift* (this click starts the audio) |
+| 0–13 s | Opening | Tilts down from the moon and descends; the village lights switch on one by one | *Somewhere beneath a winter sky…* |
+| 13–26 s | Discovery | Glides down the lantern path, through the market, up to the tree | *…a little village is lighting up for Christmas.* |
+| 26–42 s | Exploration | Sweeps past the tree to the frozen lake, low along the ice among the skaters | *Laughter glides across the frozen lake,* |
+| 42–52 s | Finale | Rises to the tree. The star brightens, the letterbox lifts and the greeting is revealed | The personalised greeting |
+| 52 s+ | Epilogue | A slow, breathing arc around the tree. Drag to look around; *Replay* is offered | — |
+
+On landscape screens the finale frames the tree right of centre, with the greeting on the left. On portrait screens the camera pulls back and lifts the tree, and the greeting sits beneath it. Pointer movement adds a subtle parallax throughout. *Skip* jumps to the greeting.
+
+## Architecture
+
+```
+src/
+  app/                  Next.js shell: layout (fonts), page (client-only mount), globals.css
+  config/               PERSONALISATION: pure data, no rendering
+    greeting.ts           GreetingConfig type, defaults, validation (normaliseGreeting)
+    loadGreeting.ts       Runtime resolution from URL / JSON / packed link
+  engine/               THE REUSABLE WORLD: knows nothing about greetings or UI
+    index.ts              Public API: ChristmasWorld, Timeline, quality tiers
+    World.tsx             <Canvas>, renderer, environment lighting, post-processing
+    timeline.ts           The engine's only input: a clock moving through chapters
+    layout.ts             Where everything is: terrain height, paths, cottages, stalls, lamps, lake
+    palette.ts            The colour script for the whole scene
+    quality.ts            High/low tiers + device detection
+    camera/               Shot list (Hermite-spline keyframes) + CameraDirector
+    scene/                Sky, Lighting, Terrain, Snowfall, Atmosphere (mist, mountains), Glow
+    props/                ChristmasTree, Village/cottage, Market, Lamps, FrozenLake, Skaters, PineForest, Bulbs
+    materials/            Shared shaders: snow glitter, wind sway, window glow, twinkling bulbs
+    utils/                Seeded random/noise, geometry builders, canvas textures
+  audio/                MusicEngine (Web Audio), original scores, track registry, MusicPlayer UI
+  experience/           Orchestration: loads the config, owns Timeline + MusicEngine, overlays
+public/greetings/       Example greetings loaded at runtime (stand-in for a future API)
+```
+
+### Separation of personalisation and rendering
+
+`<ChristmasWorld timeline={timeline} />` takes no greeting data at all. It renders the same world and runs the same camera sequence for every greeting. All personal content (names, message, subtitle, captions, music choice) lives in a `GreetingConfig`. Only the HTML overlay layer and the music engine read it. As a result:
+
+- A greeting can change at runtime with no rebuild (try `?edit=1`, or edit a JSON file in `public/greetings/` and reload).
+- In the SaaS platform, `loadGreeting` becomes an API call; `normaliseGreeting` already treats all input as untrusted (trimming, length limits, whitelisted music).
+- New worlds (a different village, a different season) can implement the same `Timeline` contract and reuse the whole experience and audio layer.
+
+### Timeline contract
+
+`Timeline` is a tiny mutable clock. The engine advances it inside the render loop and reads `time` every frame, with no React re-renders. The UI subscribes to chapter changes, which happen about five times per playthrough, via `useSyncExternalStore`. `start()`, `seek(t)` and `skipToFinale()` are the only controls.
+
+## Rendering techniques
+
+- **Procedural modelling, merged by material.** Each cottage is modelled from parts: stone plinth, extruded gabled walls, timber framing, roof slabs, rounded snow blankets, icicles, chimney, framed windows with sills and shutters, a wreathed door and a porch lantern. Parts are painted with vertex colours and merged per material in `GeometryBucket`. The whole village of 17 cottages renders in about half a dozen draw calls; the market and lamps work the same way.
+- **The Christmas tree** is 11 stacked "branch skirts": star-shaped, drooping cones with jagged tips, darker undersides and a dusting of snow. It carries well over a hundred metal ornaments, several hundred instanced twinkling bulbs on five spiralling strands, swagged gold bead garlands, an extruded star with a halo, wrapped presents and a garlanded fence.
+- **Skaters** are articulated figures (hips, knees, shoulders, elbows, chest, head). They move with real skating mechanics: alternating outward-and-back pushes, bent knees, counter-swinging arms, lean into curves from speed × yaw rate, pelvis weight shift, and stretches of gliding between bursts. Styles include a couple holding hands, a parent with a child, a speed skater with hands behind the back, and a figure skater with open arms. Each joint's parts are baked into one mesh.
+- **Frozen lake**: blurred planar reflection (`MeshReflectorMaterial`) with a procedural scratch-and-crack roughness map. The shore has rocks, reeds, a jetty and a bench.
+- **Light** comes from moonlight with soft shadows, a hemisphere sky fill, three warm practical point lights and an environment map built from light-formers. Most of the visible light is emissive geometry: window shaders with curtains and per-window flicker, flickering lantern glass and twinkling bulbs. It is picked up by HDR bloom and reinforced by additive light pools on the snow and point-sprite halos (one draw call each).
+- **Atmosphere**: three layers of snowfall (near bokeh, mid, far) in camera-following wrap volumes with per-flake size, speed, sway and depth fade. There is also exponential fog, drifting ground mist, chimney smoke, a shader sky (gradient, warm afterglow, twinkling stars, a detailed moon with halo, moonlit clouds) and a fogged mountain ring.
+- **Life**: shader-driven wind sway on every fir; windows, lanterns and the tree switch on in sequence during the opening; glitter on the snow catches the light as the camera moves.
+- **Post**: bloom (mipmap blur), ACES filmic tone mapping, vignette and fine film grain.
+
+### Performance
+
+- Two quality tiers (`src/engine/quality.ts`). Phones, small screens and devices with 4 or fewer cores get the low tier: fewer snowflakes and firs, a lower-resolution reflection, no MSAA, a smaller shadow map and fewer skaters. `PerformanceMonitor` also lowers the pixel ratio if the frame rate drops.
+- Everything is deterministic (seeded) and built once at mount. Animation runs entirely in shaders or by mutating transforms, with no per-frame allocation.
+- Measured in headless Chromium (software rendering): roughly 400–450 draw calls per frame at the high tier and roughly 370–390 at the low tier. These counts include the shadow pass, the ice reflection and post-processing. GPU frame rate has **not** yet been measured on real phones; that is the first thing to do on devices.
+
+## Assets
+
+**Everything is original and generated at runtime.** No third-party models, textures, HDRIs or recordings are used, so there are no licences to track. Textures (glow, mist, awning stripes, ice scratches) are drawn on canvases at startup. Fonts are Cormorant Garamond, Pinyon Script and Inter, all under the SIL Open Font License, served by `next/font`.
+
+Procedural modelling was chosen over placeholder primitives: each important element is modelled with real detail. A production version would still benefit from authored assets. Recommended upgrades, in priority order:
+
+| Asset | Why | Suggested sources (check each asset's licence before use) |
+| --- | --- | --- |
+| Rigged, animated skater characters (glTF) | Biggest jump in believability: faces, cloth, natural motion | Commission; or CC0 character packs (e.g. Quaternius) with custom skating animation |
+| Hero Christmas tree and cottage set (glTF, baked AO) | Richer silhouettes and materials up close | Commission from a 3D artist; Sketchfab models filtered by CC-BY/CC0 |
+| Snow, wood, stone, roof-tile PBR textures | Micro-detail on close-ups | Poly Haven / ambientCG (CC0) |
+| Night-sky HDRI | Richer reflections on ornaments and ice | Poly Haven (CC0) |
+| Original orchestral Christmas instrumental | The current score is a procedural placeholder | Commission (recommended), or a licence that explicitly allows embedding in a commercial SaaS |
+
+How to drop them in:
+
+- **Models**: replace the geometry builder in a prop (e.g. `props/cottage.ts`) with drei's `useGLTF`. The world layout and camera are unaffected, because positions come from `layout.ts`.
+- **Music**: in `src/audio/tracks.ts`, change a track to `{ kind: "file", title, src: "/audio/your-track.mp3" }`. It streams through the same volume, fade and reverb chain.
+
+## Audio
+
+- Audio is created only inside the *Open your gift* click (or a tap on play), so browser autoplay rules are always respected.
+- Two original compositions are performed live by a small Web Audio synth (`MusicEngine`): music-box melody from additive bell partials, a warm detuned pad through a slow filter, soft bass, occasional high "sleigh bell" twinkles, and a generated hall reverb.
+  - *Starlight Waltz*: 3/4 in D major.
+  - *Silent Snowfall*: a slow 4/4 lullaby in G.
+  - Repeats lift the melody an octave and add a counter-line.
+- The player is a small frosted pill: play/pause, a live equaliser, the track title and a volume slider. The volume slider opens on hover, or on tap on mobile.
+
+## Deliberately out of scope (for now)
+
+Authentication, payments, Supabase/storage, and SaaS administration, as requested. Natural next steps:
+
+1. Device testing on real phones and tuning of the low tier.
+2. Commissioned soundtrack and hero character assets (see above).
+3. A greeting API behind `loadGreeting`, plus server-rendered Open Graph previews of each greeting.
+4. More "themes" via `palette.ts` and alternative shot lists (dawn, aurora night).
