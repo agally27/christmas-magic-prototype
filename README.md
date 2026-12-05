@@ -2,13 +2,17 @@
 
 A real-time, cinematic Christmas village that plays like a short animated film and ends on a personalised greeting. It is the first prototype of a platform for personalised animated greetings: **reusable worlds and cards, any number of greetings**.
 
-The home page is a small **studio**: write the greeting once (who it's for, who it's from, the message, a closing line and the music), then preview or copy a link for any of six formats:
+The home page is a small **studio**: write the greeting once (who it's for, who it's from, the message, a closing line and the music), then preview or send a link for any of ten formats:
 
 | Format | Route | What it is |
 | --- | --- | --- |
 | Winter Village | `/village` | The original 3D film: snowfall, the tree, the market and skaters on the lake (52 s) |
 | Lantern Night | `/lanterns` | The same valley on a clear night: aurora, and the villagers releasing ~200 paper sky lanterns (48 s) |
 | Snow Globe | `/snow-globe` | A candlelit snow globe on a velvet table. Choose what's inside in the studio (or `?scene=`): a miniature of the village, a snowman, reindeer with a sleigh, a gingerbread house, or a decorated tree with a toy train (`village`, `snowman`, `reindeer`, `gingerbread`, `tree`). Shaken at key moments; tap to shake it yourself (46 s) |
+| Ice Palace | `/ice-palace` | An avenue of snowy firs leads to a frosted palace; thousands of fairy lights climb its towers from the base to the spires (48 s) |
+| Firefly Forest | `/forest` | A snowy path through towering firs at dusk: little trees light up as you pass, fireflies drift, and a great tree glows in a clearing (48 s) |
+| Cosy Cabin | `/cabin` | A log cabin in the snowy woods with icicle lights, a lit fir and chimney smoke; the door opens on a firelit room for the greeting (48 s) |
+| The Gift | `/gift` | A red present in the snow between pine boughs jiggles, unties its ribbon, and opens in a column of golden sparkles (48 s) |
 | Gilded Wreath | `/cards/wreath` | Flat card: a gold wreath draws itself, berries glint, gold dust rises |
 | Starlit Pine | `/cards/pine` | Flat card: a snowy fir with chasing lights, a pulsing star, shooting stars and snow |
 | Winter Postcard | `/cards/postcard` | Flat card: red-ink village sketch on cream with smoking chimneys, a stamp and a postmark. The back is the writing side |
@@ -93,6 +97,7 @@ public/previews/        Thumbnails of the 3D worlds for the studio menu (capture
 
 - A greeting can change at runtime with no rebuild (try `?edit=1`, or edit a JSON file in `public/greetings/` and reload).
 - In the SaaS platform, `loadGreeting` becomes an API call; `normaliseGreeting` already treats all input as untrusted (trimming, length limits, whitelisted music).
+- The newer worlds share building blocks in `src/engine/worlds/kit.tsx`: `FairyLights` (thousands of bulbs in one draw call that switch on in sequence, e.g. from the base of a tower to its spire), `Motes` (fireflies and bokeh), `SnowGround`, and instanced `Firs`. `Sky` takes a `look` (colours, moon, stars, clouds) so each world has its own sky.
 - New worlds implement the same `Timeline` contract and reuse the whole experience and audio layer. Adding one means: a scene inside `WorldCanvas`, a `ShotList`, chapter timings, and an entry in `src/experience/worlds.ts` (title, default captions, hint). Lantern Night and Snow Globe were built exactly this way; the snow globe even reuses the cottage and tree generators at 1:16 scale.
 - Cards read the same `GreetingConfig`, so one studio link format works for every world and card.
 

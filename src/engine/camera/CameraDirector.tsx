@@ -125,7 +125,7 @@ export function CameraDirector({ timeline, shots }: { timeline: Timeline; shots:
         const back = 1 + 0.55 * compose * narrow;
         camera.position.sub(state.target).multiplyScalar(back).add(state.target);
         camera.position.y += 1.5 * scale * compose * narrow;
-        state.target.y -= dist * 0.1 * compose;
+        state.target.y -= dist * (shots.portraitDrop ?? 0.1) * compose;
       }
       camera.lookAt(state.target);
     }

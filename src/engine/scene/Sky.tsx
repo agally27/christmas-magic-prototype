@@ -14,7 +14,20 @@ export const AFTERGLOW_DIR = new THREE.Vector3(0.35, 0, 1).normalize();
  * clouds. The horizon colour matches the scene fog so the world melts into
  * the sky.
  */
-export function Sky({ aurora = 0 }: { aurora?: number }) {
+export interface SkyLook {
+  zenith?: string;
+  mid?: string;
+  horizon?: string;
+  glow?: string;
+  glowDir?: THREE.Vector3;
+  moonDir?: THREE.Vector3;
+  /** 0 hides the moon. */
+  moon?: number;
+  stars?: number;
+  clouds?: number;
+}
+
+export function Sky({ aurora = 0, look = {} }: { aurora?: number; look?: SkyLook }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -23,13 +36,16 @@ export function Sky({ aurora = 0 }: { aurora?: number }) {
         fog: false,
         uniforms: {
           uTime: worldUniforms.uTime,
-          uZenith: { value: new THREE.Color(PALETTE.skyZenith) },
-          uMid: { value: new THREE.Color(PALETTE.skyMid) },
-          uHorizon: { value: new THREE.Color(PALETTE.fog) },
-          uGlow: { value: new THREE.Color(PALETTE.afterglow) },
-          uMoonDir: { value: MOON_DIR },
-          uGlowDir: { value: AFTERGLOW_DIR },
+          uZenith: { value: new THREE.Color(look.zenith ?? PALETTE.skyZenith) },
+          uMid: { value: new THREE.Color(look.mid ?? PALETTE.skyMid) },
+          uHorizon: { value: new THREE.Color(look.horizon ?? PALETTE.fog) },
+          uGlow: { value: new THREE.Color(look.glow ?? PALETTE.afterglow) },
+          uMoonDir: { value: look.moonDir ?? MOON_DIR },
+          uGlowDir: { value: look.glowDir ?? AFTERGLOW_DIR },
           uAurora: { value: aurora },
+          uMoonOn: { value: look.moon ?? 1 },
+          uStars: { value: look.stars ?? 1 },
+          uClouds: { value: look.clouds ?? 1 },
         },
         vertexShader: /* glsl */ `
           varying vec3 vDir;
@@ -43,6 +59,7 @@ export function Sky({ aurora = 0 }: { aurora?: number }) {
           uniform float uTime;
           uniform vec3 uZenith, uMid, uHorizon, uGlow, uMoonDir, uGlowDir;
           uniform float uAurora;
+          uniform float uMoonOn, uStars, uClouds;
           varying vec3 vDir;
 
           float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -90,20 +107,21 @@ export function Sky({ aurora = 0 }: { aurora?: number }) {
             float maria = fbm(mp * 1.7 + 3.0);
             vec3 moonCol = vec3(1.0, 0.97, 0.9) * (0.75 + 0.35 * smoothstep(0.35, 0.65, maria));
             moonCol *= 0.85 + 0.15 * sqrt(max(0.0, 1.0 - dot(mp, mp)));
-            float halo = pow(max(md, 0.0), 900.0) * 0.55 + pow(max(md, 0.0), 60.0) * 0.12;
+            disc *= uMoonOn;
+            float halo = (pow(max(md, 0.0), 900.0) * 0.55 + pow(max(md, 0.0), 60.0) * 0.12) * uMoonOn;
             col += vec3(0.75, 0.82, 1.0) * halo;
 
             // Thin clouds, moonlit near the moon and warm near the afterglow.
             vec2 cuv = d.xz / (h + 0.18) * 1.6;
             float c = fbm(cuv + vec2(uTime * 0.004, 0.0));
-            c = smoothstep(0.52, 0.85, c) * smoothstep(0.02, 0.12, h) * (1.0 - smoothstep(0.35, 0.7, h));
+            c = smoothstep(0.52, 0.85, c) * smoothstep(0.02, 0.12, h) * (1.0 - smoothstep(0.35, 0.7, h)) * uClouds;
             vec3 cloudCol = mix(uMid * 1.25, vec3(0.62, 0.66, 0.85), pow(max(md, 0.0), 8.0));
             cloudCol = mix(cloudCol, uGlow * 0.9 + uMid, pow(g, 3.0) * 0.6);
 
             // Stars, fading toward the horizon and behind clouds.
             float starMask = smoothstep(0.04, 0.35, h) * (1.0 - c);
             float s = stars(d, 140.0, 0.9, 0.12) + stars(d, 60.0, 0.975, 0.09) * 1.8;
-            col += vec3(0.85, 0.9, 1.0) * s * starMask * 1.4;
+            col += vec3(0.85, 0.9, 1.0) * s * starMask * 1.4 * uStars;
 
             // Aurora: slow folded curtains in the northern sky, green at the
             // hem fading to violet at the top.

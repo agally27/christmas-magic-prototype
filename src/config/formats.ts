@@ -1,12 +1,16 @@
 import type { GreetingConfig } from "./greeting";
 
-export type FormatId = "village" | "lanterns" | "snow-globe" | "wreath" | "pine" | "postcard";
+export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
 export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card" }> = {
   village: { title: "Winter Village", path: "/village", kind: "world" },
   lanterns: { title: "Lantern Night", path: "/lanterns", kind: "world" },
   "snow-globe": { title: "Snow Globe", path: "/snow-globe", kind: "world" },
+  "ice-palace": { title: "Ice Palace", path: "/ice-palace", kind: "world" },
+  "gift": { title: "The Gift", path: "/gift", kind: "world" },
+  "cabin": { title: "Cosy Cabin", path: "/cabin", kind: "world" },
+  "forest": { title: "Firefly Forest", path: "/forest", kind: "world" },
   wreath: { title: "Gilded Wreath", path: "/cards/wreath", kind: "card" },
   pine: { title: "Starlit Pine", path: "/cards/pine", kind: "card" },
   postcard: { title: "Winter Postcard", path: "/cards/postcard", kind: "card" },

@@ -43,6 +43,34 @@ const WORLD_FORMATS: Format[] = [
     path: "/snow-globe",
     kind: "world",
   },
+  {
+    id: "ice-palace",
+    title: "Ice Palace",
+    tagline: "An avenue of snowy firs, and a frosted palace that lights up to its spires.",
+    path: "/ice-palace",
+    kind: "world",
+  },
+  {
+    id: "forest",
+    title: "Firefly Forest",
+    tagline: "A snowy path through towering firs at dusk, fireflies and a great glowing tree.",
+    path: "/forest",
+    kind: "world",
+  },
+  {
+    id: "cabin",
+    title: "Cosy Cabin",
+    tagline: "A log cabin in the snowy woods, icicle lights, and a door that opens just for them.",
+    path: "/cabin",
+    kind: "world",
+  },
+  {
+    id: "gift",
+    title: "The Gift",
+    tagline: "A present in the snow unties itself and opens in a fountain of golden light.",
+    path: "/gift",
+    kind: "world",
+  },
 ];
 
 const CARD_FORMATS: Format[] = Object.values(CARDS).map((c) => ({

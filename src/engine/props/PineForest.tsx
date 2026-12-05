@@ -8,7 +8,7 @@ import { applyWindSway } from "../materials/shared";
 import { conifer } from "../utils/geometry";
 import { mulberry32 } from "../utils/random";
 
-interface Placement {
+export interface Placement {
   x: number;
   y: number;
   z: number;
@@ -83,7 +83,7 @@ export function PineForest({ count }: { count: number }) {
   );
 }
 
-function InstancedTrees({
+export function InstancedTrees({
   geometry,
   material,
   items,

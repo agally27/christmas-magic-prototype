@@ -3,15 +3,23 @@ import { DEFAULT_NARRATION, type Narration } from "@/config/greeting";
 import {
   ChristmasWorld,
   GLOBE_CHAPTERS,
+  IcePalaceWorld,
+  GiftWorld,
+  GIFT_CHAPTERS,
+  CabinWorld,
+  CABIN_CHAPTERS,
+  FireflyForestWorld,
+  FOREST_CHAPTERS,
   LANTERN_CHAPTERS,
   LanternWorld,
+  PALACE_CHAPTERS,
   SnowGlobeWorld,
   VILLAGE_CHAPTERS,
   type ChapterSpan,
   type WorldProps,
 } from "@/engine";
 
-export type WorldId = "village" | "lanterns" | "snow-globe";
+export type WorldId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest";
 
 export interface WorldDefinition {
   id: WorldId;
@@ -66,5 +74,61 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
     },
     hint: "Tap to shake the globe · drag to turn",
     Component: SnowGlobeWorld,
+  },
+  "ice-palace": {
+    id: "ice-palace",
+    title: "Ice Palace",
+    tagline: "An avenue of snowy firs, and a frosted palace that lights up to its spires.",
+    path: "/ice-palace",
+    chapters: PALACE_CHAPTERS,
+    narration: {
+      opening: "At the end of a long, snowy avenue…",
+      discovery: "…a palace wakes, one light at a time,",
+      exploration: "until every spire is glittering.",
+    },
+    hint: "Drag to look around",
+    Component: IcePalaceWorld,
+  },
+  "forest": {
+    id: "forest",
+    title: "Firefly Forest",
+    tagline: "A snowy path through towering firs, fireflies, and a great glowing tree.",
+    path: "/forest",
+    chapters: FOREST_CHAPTERS,
+    narration: {
+      opening: "As the sun sets over the forest…",
+      discovery: "…the little trees light the way,",
+      exploration: "and fireflies lead you somewhere magical.",
+    },
+    hint: "Drag to look around",
+    Component: FireflyForestWorld,
+  },
+  "cabin": {
+    id: "cabin",
+    title: "Cosy Cabin",
+    tagline: "A log cabin deep in the snowy woods, icicle lights and a glowing tree.",
+    path: "/cabin",
+    chapters: CABIN_CHAPTERS,
+    narration: {
+      opening: "Deep in the snowy woods…",
+      discovery: "…a little cabin glows,",
+      exploration: "and there is always a light on for you.",
+    },
+    hint: "Drag to look around",
+    Component: CabinWorld,
+  },
+  "gift": {
+    id: "gift",
+    title: "The Gift",
+    tagline: "A glowing present in the snow that unwraps itself in a fountain of light.",
+    path: "/gift",
+    chapters: GIFT_CHAPTERS,
+    narration: {
+      opening: "Waiting in the snow…",
+      discovery: "…something wrapped with love,",
+      exploration: "just for you.",
+    },
+    hint: "Drag to look around",
+    Component: GiftWorld,
   },
 };

@@ -29,6 +29,8 @@ export interface ShotList {
   orbit: Orbit;
   /** Scales pointer parallax and breathing for miniature scenes. */
   scale?: number;
+  /** Portrait finale: how far to tilt down so the subject clears the greeting (default 0.1). */
+  portraitDrop?: number;
 }
 
 export interface Keyframe {
