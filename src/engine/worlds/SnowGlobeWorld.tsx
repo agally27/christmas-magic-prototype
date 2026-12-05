@@ -15,6 +15,7 @@ import type { ChapterSpan } from "../timeline";
 import { conifer, GeometryBucket, paint } from "../utils/geometry";
 import { mulberry32 } from "../utils/random";
 import { WorldCanvas, type WorldProps } from "../WorldCanvas";
+import { ReindeerScene, SnowmanScene } from "./globeScenes";
 
 /*
  * A snow globe on a velvet table by candlelight. Inside the glass is a
@@ -70,10 +71,15 @@ const GLOBE_SHOTS: ShotList = {
 /** Shared shake state: the timeline and taps add energy, the snow spends it. */
 const shake = {
   energy: 0.55,
+  /** Each kick bumps this so the snow can scatter every flake once. */
+  bursts: 0,
+  burstStrength: 0,
   tilt: new THREE.Vector2(),
   tiltVel: new THREE.Vector2(),
   kick(strength = 1) {
     this.energy = Math.min(1.4, this.energy + strength);
+    this.bursts++;
+    this.burstStrength = strength;
     const a = Math.random() * Math.PI * 2;
     this.tiltVel.x += Math.cos(a) * 0.5 * strength;
     this.tiltVel.y += Math.sin(a) * 0.5 * strength;
@@ -107,9 +113,9 @@ export function SnowGlobeWorld(props: WorldProps) {
           <WobbleGroup>
             <GlobeBase />
             <group position={[0, GROUND_Y, 0]} scale={MINI}>
-              <MiniVillage />
+              {props.variant === "snowman" ? <SnowmanScene /> : props.variant === "reindeer" ? <ReindeerScene /> : <MiniVillage />}
             </group>
-            <pointLight position={[0, GROUND_Y + 0.45, 0.2]} color="#ffb565" intensity={0.5} distance={1.6} decay={2} />
+            <pointLight position={[0, GROUND_Y + 1.0, 0.5]} color="#ffc27a" intensity={0.9} distance={2.6} decay={2} />
             <GlobeSnow count={quality.tier === "high" ? 900 : 500} />
             <GlobeGlass />
           </WobbleGroup>
@@ -349,8 +355,9 @@ function GlobeBase() {
       [1.2, 0.74],
       [1.24, 0.8],
       [1.22, 0.86],
-      [1.12, 0.9],
-      [0, GROUND_Y - 0.01],
+      [1.12, 0.88],
+      // Recessed under the snow floor so it can't shadow it.
+      [0, GROUND_Y - 0.09],
     ].map(([x, y]) => new THREE.Vector2(x, y));
     return new THREE.LatheGeometry(pts, 96);
   }, []);
@@ -494,7 +501,7 @@ function GlobeSnow({ count }: { count: number }) {
       const glitter = rng() < 0.16 ? 1 : 0;
       params.set([glitter ? 0.018 + rng() * 0.01 : 0.014 + rng() * 0.02, glitter + rng() * 0.5], i * 2);
     }
-    return { p, v, lift, params };
+    return { p, v, lift, params, burst: shake.bursts };
   }, [count]);
 
   const { geometry, material } = useMemo(() => {
@@ -541,7 +548,9 @@ function GlobeSnow({ count }: { count: number }) {
     const { p, v, lift } = sim;
     shake.energy *= Math.exp(-dt * 0.42);
     const e = shake.energy;
-    const drag = Math.exp(-dt * 2.4);
+    const drag = Math.exp(-dt * 2.0);
+    const burst = sim.burst !== shake.bursts;
+    sim.burst = shake.bursts;
     const floorY = GROUND_Y - CENTER.y + 0.03;
     const maxR = GLOBE_R - 0.06;
     const t = worldUniforms.uTime.value;
@@ -550,12 +559,31 @@ function GlobeSnow({ count }: { count: number }) {
       let x = p[ix];
       let y = p[ix + 1];
       let z = p[ix + 2];
+      // A fresh shake scatters every flake in a random direction, so the
+      // snow fills the whole globe instead of moving as one sheet.
+      if (burst) {
+        const u = Math.random() * 2 - 1;
+        const th = Math.random() * Math.PI * 2;
+        const sq = Math.sqrt(1 - u * u);
+        const kick = (0.5 + Math.random() * 1.1) * shake.burstStrength;
+        const grounded = y <= floorY + 0.02 ? 0.9 : 0.35;
+        v[ix] += sq * Math.cos(th) * kick;
+        v[ix + 1] += Math.abs(u) * kick * 0.6 + grounded * shake.burstStrength;
+        v[ix + 2] += sq * Math.sin(th) * kick;
+      }
       const rxz = Math.hypot(x, z) + 1e-4;
-      // Swirl around the vertical axis, lift, a little inward pull, gravity.
-      const swirl = e * 1.7;
-      v[ix] += ((-z / rxz) * swirl - (x / rxz) * e * 0.25 + Math.sin(t * 1.3 + i) * 0.04) * dt;
-      v[ix + 2] += ((x / rxz) * swirl - (z / rxz) * e * 0.25 + Math.cos(t * 1.1 + i * 1.7) * 0.04) * dt;
-      v[ix + 1] += (e * lift[i] * 1.5 * (y < 0.6 ? 1 : 0.3) - 0.32) * dt;
+      // Swirl of the liquid, plus a smooth turbulence field that keeps the
+      // flakes tumbling; both fade as the shake's energy is spent.
+      const swirl = e * 0.8;
+      const turb = e * 1.1 + 0.05;
+      const fx = Math.sin(y * 3.1 + z * 2.3 + t * 0.7 + lift[i]);
+      const fy = Math.sin(z * 2.9 + x * 2.1 + t * 0.6);
+      const fz = Math.sin(x * 2.7 + y * 1.9 + t * 0.8 - lift[i]);
+      v[ix] += ((-z / rxz) * swirl + fx * turb) * dt;
+      v[ix + 2] += ((x / rxz) * swirl + fz * turb) * dt;
+      // Gentle gravity: each flake has its own weight, so they fall at
+      // different speeds and drift down over ten or fifteen seconds.
+      v[ix + 1] += (fy * turb * 0.7 - (0.2 + lift[i] * 0.1)) * dt;
       v[ix] *= drag;
       v[ix + 1] *= drag;
       v[ix + 2] *= drag;
@@ -572,9 +600,10 @@ function GlobeSnow({ count }: { count: number }) {
         const nx = x / maxR, ny = y / maxR, nz = z / maxR;
         const vn = v[ix] * nx + v[ix + 1] * ny + v[ix + 2] * nz;
         if (vn > 0) {
-          v[ix] -= vn * nx;
-          v[ix + 1] -= vn * ny;
-          v[ix + 2] -= vn * nz;
+          // Bounce softly off the glass.
+          v[ix] -= vn * 1.5 * nx;
+          v[ix + 1] -= vn * 1.5 * ny;
+          v[ix + 2] -= vn * 1.5 * nz;
         }
       }
       // Settle on the snowy floor.

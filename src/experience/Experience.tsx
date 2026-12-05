@@ -94,7 +94,7 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-night-950 select-none">
-      <World timeline={timeline} onReady={() => setWorldReady(true)} />
+      <World timeline={timeline} variant={config.globe} onReady={() => setWorldReady(true)} />
 
       <Letterbox active={inJourney} />
       <Captions chapter={chapter} chapters={world.chapters} config={config} defaults={world.narration} />

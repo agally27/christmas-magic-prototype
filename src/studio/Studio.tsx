@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { TRACKS } from "@/audio/tracks";
 import { CARDS, type CardDesign } from "@/cards/designs";
 import { SnowCanvas } from "@/cards/SnowCanvas";
-import { EXAMPLE_GREETING, normaliseGreeting, type GreetingConfig, type TrackId } from "@/config/greeting";
+import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig, type TrackId } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
 
 const STORAGE_KEY = "christmas-magic:studio";
@@ -177,6 +177,7 @@ export function Studio() {
               linkFor={linkFor}
               copy={copy}
               copied={copied}
+              onGlobe={(globe) => update({ globe })}
             />
             <FormatGroup
               title="Animated cards"
@@ -186,6 +187,7 @@ export function Studio() {
               linkFor={linkFor}
               copy={copy}
               copied={copied}
+              onGlobe={(globe) => update({ globe })}
             />
           </div>
         </div>
@@ -211,6 +213,7 @@ function FormatGroup({
   linkFor,
   copy,
   copied,
+  onGlobe,
 }: {
   title: string;
   subtitle: string;
@@ -219,6 +222,7 @@ function FormatGroup({
   linkFor: (f: Format) => string;
   copy: (f: Format) => void;
   copied: string | null;
+  onGlobe: (g: GlobeSceneId) => void;
 }) {
   return (
     <section>
@@ -230,7 +234,7 @@ function FormatGroup({
             <a href={linkFor(f)} className="relative block aspect-[4/3] overflow-hidden" aria-label={`Preview ${f.title}`}>
               {f.kind === "world" ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/previews/${f.id}.jpg`} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
+                <img src={`/previews/${f.id}${f.id === "snow-globe" && config.globe && config.globe !== "village" ? `-${config.globe}` : ""}.jpg`} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
               ) : (
                 <CardThumb design={f.card!} config={config} />
               )}
@@ -241,6 +245,26 @@ function FormatGroup({
             <div className="flex flex-1 flex-col p-4">
               <h3 className="font-serif text-xl text-gold-100">{f.title}</h3>
               <p className="mt-1 flex-1 font-sans text-[13px] leading-relaxed font-light text-gold-100/60">{f.tagline}</p>
+              {f.id === "snow-globe" && (
+                <div className="mt-3 flex gap-1.5" role="group" aria-label="What's inside the globe">
+                  {GLOBE_SCENES.map((g) => {
+                    const on = (config.globe ?? "village") === g.id;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => onGlobe(g.id)}
+                        className={`flex-1 rounded-full border px-2 py-1 font-serif text-[14px] italic transition ${
+                          on ? "border-gold-300/70 bg-gold-200/15 text-gold-100" : "border-white/10 text-gold-100/55 hover:border-white/25"
+                        }`}
+                      >
+                        {g.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <div className="mt-4 flex gap-2">
                 <a
                   href={linkFor(f)}

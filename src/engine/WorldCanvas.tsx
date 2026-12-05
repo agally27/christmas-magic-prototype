@@ -2,7 +2,7 @@
 
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { Bloom, EffectComposer, Noise, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { BlendFunction, ToneMappingMode } from "postprocessing";
 import { Suspense, useMemo, useRef, useState, type ReactNode } from "react";
 import { CameraDirector } from "./camera/CameraDirector";
@@ -16,6 +16,8 @@ export interface WorldProps {
   quality?: QualitySettings;
   /** Called once the world has rendered its first frames. */
   onReady?: () => void;
+  /** World-specific scene choice, e.g. what is inside the snow globe. */
+  variant?: string;
 }
 
 interface WorldCanvasProps extends WorldProps {
@@ -89,6 +91,8 @@ export function WorldCanvas({
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         <Vignette offset={0.28} darkness={0.62} />
         <Noise opacity={0.035} blendFunction={BlendFunction.SOFT_LIGHT} premultiply />
+        {/* Phones skip MSAA for speed; SMAA smooths edges for a fraction of the cost. */}
+        {quality.multisampling === 0 ? <SMAA /> : <></>}
       </EffectComposer>
     </Canvas>
   );

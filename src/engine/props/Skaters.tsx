@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { LAKE } from "../layout";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { paint } from "../utils/geometry";
 
 /* -------------------------------------------------------------------------- */
@@ -33,26 +34,97 @@ const figureEight = (cx: number, cz: number, a: number, b: number): SkatePath =>
 /*  Rig                                                                       */
 /* -------------------------------------------------------------------------- */
 
+/** Lathe a profile of [radius, y] pairs, slightly flattened front to back. */
+function lathe(profile: [number, number][], segments = 20, depth = 0.82) {
+  const g = new THREE.LatheGeometry(
+    profile.map(([r, y]) => new THREE.Vector2(r, y)),
+    segments,
+  );
+  g.scale(1, 1, depth);
+  g.computeVertexNormals();
+  return g;
+}
+
 const geo = {
-  torso: new THREE.CapsuleGeometry(0.17, 0.36, 4, 12),
-  coatSkirt: new THREE.CylinderGeometry(0.19, 0.26, 0.34, 14, 1, true),
-  head: new THREE.SphereGeometry(0.115, 16, 12),
-  hat: new THREE.SphereGeometry(0.125, 14, 8, 0, Math.PI * 2, 0, Math.PI / 1.9),
-  hatBand: new THREE.TorusGeometry(0.118, 0.025, 6, 16),
-  pompom: new THREE.IcosahedronGeometry(0.05, 1),
-  scarf: new THREE.TorusGeometry(0.1, 0.045, 6, 14),
-  scarfTail: new THREE.BoxGeometry(0.09, 0.32, 0.025),
-  upperArm: new THREE.CapsuleGeometry(0.055, 0.22, 3, 8),
-  forearm: new THREE.CapsuleGeometry(0.05, 0.2, 3, 8),
-  mitten: new THREE.SphereGeometry(0.058, 8, 6),
-  thigh: new THREE.CapsuleGeometry(0.078, 0.3, 3, 8),
-  shin: new THREE.CapsuleGeometry(0.066, 0.3, 3, 8),
-  boot: new THREE.BoxGeometry(0.11, 0.15, 0.27),
-  blade: new THREE.BoxGeometry(0.014, 0.05, 0.36),
+  // Coat body: hips, waist, chest, shoulders, closing at the collar.
+  torso: lathe([
+    [0.0, -0.02],
+    [0.15, 0.0],
+    [0.16, 0.08],
+    [0.155, 0.16],
+    [0.18, 0.3],
+    [0.185, 0.38],
+    [0.16, 0.45],
+    [0.09, 0.5],
+    [0.0, 0.51],
+  ]),
+  // A flared coat skirt, closed so it has thickness from every angle.
+  coatSkirt: lathe(
+    [
+      [0.15, 0.06],
+      [0.19, -0.1],
+      [0.255, -0.32],
+      [0.24, -0.33],
+      [0.17, -0.12],
+      [0.13, 0.04],
+    ],
+    24,
+  ),
+  collar: new THREE.TorusGeometry(0.085, 0.03, 10, 24),
+  button: new THREE.SphereGeometry(0.014, 8, 6),
+  neck: new THREE.CylinderGeometry(0.048, 0.055, 0.1, 12),
+  head: new THREE.SphereGeometry(0.115, 28, 20),
+  // Hair at the back and sides, below the hat.
+  hair: new THREE.SphereGeometry(0.121, 24, 12, Math.PI, Math.PI, Math.PI * 0.28, Math.PI * 0.42),
+  ponytail: new THREE.CapsuleGeometry(0.04, 0.16, 6, 12),
+  eye: new THREE.SphereGeometry(0.012, 10, 8),
+  nose: new THREE.SphereGeometry(0.019, 12, 10),
+  cheek: new THREE.SphereGeometry(0.024, 12, 8),
+  ear: new THREE.SphereGeometry(0.025, 10, 8),
+  hat: new THREE.SphereGeometry(0.126, 24, 12, 0, Math.PI * 2, 0, Math.PI / 1.95),
+  hatBand: new THREE.TorusGeometry(0.122, 0.03, 10, 28),
+  pompom: new THREE.IcosahedronGeometry(0.052, 2),
+  scarf: new THREE.TorusGeometry(0.085, 0.042, 10, 24),
+  scarfTail: new THREE.BoxGeometry(0.085, 0.3, 0.022, 1, 4, 1),
+  shoulder: new THREE.SphereGeometry(0.068, 14, 10),
+  upperArm: new THREE.CapsuleGeometry(0.056, 0.22, 6, 14),
+  elbow: new THREE.SphereGeometry(0.052, 12, 8),
+  forearm: new THREE.CapsuleGeometry(0.05, 0.19, 6, 14),
+  cuff: new THREE.TorusGeometry(0.05, 0.018, 8, 16),
+  mitten: new THREE.SphereGeometry(0.056, 14, 10),
+  thumb: new THREE.CapsuleGeometry(0.018, 0.03, 4, 8),
+  thigh: new THREE.CapsuleGeometry(0.08, 0.3, 6, 14),
+  knee: new THREE.SphereGeometry(0.072, 12, 8),
+  shin: new THREE.CapsuleGeometry(0.066, 0.28, 6, 14),
+  boot: new RoundedBoxGeometry(0.115, 0.15, 0.27, 3, 0.045),
+  bootTop: new THREE.CylinderGeometry(0.072, 0.068, 0.12, 14),
+  bladePost: new THREE.BoxGeometry(0.012, 0.05, 0.02),
+  blade: bladeGeometry(),
 };
-geo.coatSkirt.translate(0, 0, 0);
 geo.hatBand.rotateX(Math.PI / 2);
 geo.scarf.rotateX(Math.PI / 2);
+geo.collar.rotateX(Math.PI / 2);
+geo.cuff.rotateX(Math.PI / 2);
+geo.head.scale(1, 1.08, 1);
+geo.mitten.scale(1, 1.25, 0.8);
+geo.cheek.scale(1, 0.7, 0.35);
+geo.ear.scale(0.5, 1, 0.8);
+geo.button.scale(1, 1, 0.5);
+
+/** Skate blade with a curved toe, extruded thin. */
+function bladeGeometry() {
+  const s = new THREE.Shape();
+  s.moveTo(-0.17, 0);
+  s.lineTo(0.15, 0);
+  s.quadraticCurveTo(0.2, 0.0, 0.2, 0.035);
+  s.quadraticCurveTo(0.19, 0.045, 0.16, 0.035);
+  s.lineTo(-0.17, 0.035);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false });
+  g.translate(0, 0, -0.004);
+  g.rotateY(-Math.PI / 2);
+  return g;
+}
 
 const materialCache = new Map<string, THREE.Material>();
 function mat(color: string, opts: Partial<THREE.MeshStandardMaterialParameters> = {}) {
@@ -70,6 +142,9 @@ interface Outfit {
   scarf: string;
   skin: string;
   boots: string;
+  hair?: string;
+  /** Long hair gets a ponytail. */
+  long?: boolean;
 }
 
 interface Rig {
@@ -99,43 +174,81 @@ function joint(parent: THREE.Object3D, x = 0, y = 0, z = 0) {
   return g;
 }
 
+/** Blend a hex colour toward another (for cheeks, shading on trims). */
+function mix(a: string, b: string, t: number) {
+  return `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
+}
+
 /** A stylised skater, about 1.75 m tall at scale 1. Forward is +z. */
 function buildRig(o: Outfit, scale: number): Rig {
   const root = new THREE.Group();
   root.scale.setScalar(scale);
   const pelvis = joint(root, 0, 0.98, 0);
   const coat = mat(o.coat);
-  part(geo.torso, coat, pelvis, 0, 0.3, 0);
+  const trim = mat(o.scarf, { roughness: 0.95 });
+  part(geo.torso, coat, pelvis, 0, 0.0, 0);
   part(geo.coatSkirt, coat, pelvis, 0, 0.02, 0);
+  // Buttons down the front.
+  for (let i = 0; i < 3; i++) part(geo.button, mat(mix(o.coat, "#000000", 0.55)), pelvis, 0, 0.12 + i * 0.1, 0.152 - i * 0.002);
 
   const chest = joint(pelvis, 0, 0.36, 0);
-  part(geo.scarf, mat(o.scarf), chest, 0, 0.17, 0);
-  const scarfTail = part(geo.scarfTail, mat(o.scarf), chest, 0.06, 0.02, -0.14);
-  const head = joint(chest, 0, 0.33, 0);
-  part(geo.head, mat(o.skin, { roughness: 0.6 }), head);
-  part(geo.hat, mat(o.hat, { roughness: 0.95 }), head, 0, 0.02, 0);
-  part(geo.hatBand, mat(o.scarf, { roughness: 0.95 }), head, 0, 0.03, 0);
-  part(geo.pompom, mat(o.scarf, { roughness: 1 }), head, 0, 0.16, 0);
+  part(geo.collar, coat, chest, 0, 0.13, 0);
+  part(geo.scarf, trim, chest, 0, 0.17, 0.005);
+  const scarfTail = part(geo.scarfTail, trim, chest, 0.06, 0.02, -0.13);
+  const skin = mat(o.skin, { roughness: 0.55 });
+  part(geo.neck, skin, chest, 0, 0.22, 0);
 
+  const head = joint(chest, 0, 0.34, 0.01);
+  part(geo.head, skin, head);
+  const hair = mat(o.hair ?? "#3a2618", { roughness: 0.85 });
+  part(geo.hair, hair, head, 0, -0.005, -0.004);
+  if (o.long) {
+    const tail = part(geo.ponytail, hair, head, 0, -0.1, -0.12);
+    tail.rotation.x = 0.35;
+  }
+  const dark = mat("#1c1412", { roughness: 0.3 });
+  part(geo.eye, dark, head, -0.04, 0.012, 0.103);
+  part(geo.eye, dark, head, 0.04, 0.012, 0.103);
+  part(geo.nose, mat(mix(o.skin, "#d0685a", 0.25), { roughness: 0.55 }), head, 0, -0.016, 0.115);
+  const cheek = mat(mix(o.skin, "#e0626a", 0.45), { roughness: 0.6 });
+  part(geo.cheek, cheek, head, -0.06, -0.03, 0.088);
+  part(geo.cheek, cheek, head, 0.06, -0.03, 0.088);
+  part(geo.ear, skin, head, -0.113, -0.005, 0);
+  part(geo.ear, skin, head, 0.113, -0.005, 0);
+  const hat = mat(o.hat, { roughness: 0.95 });
+  part(geo.hat, hat, head, 0, 0.025, 0);
+  part(geo.hatBand, trim, head, 0, 0.035, 0);
+  part(geo.pompom, trim, head, 0, 0.165, 0);
+
+  const mitten = mat(o.scarf, { roughness: 1 });
   const shoulders = [-1, 1].map((side) => {
-    const sh = joint(chest, side * 0.21, 0.12, 0);
+    const sh = joint(chest, side * 0.2, 0.08, 0);
+    part(geo.shoulder, coat, sh, 0, 0, 0);
     part(geo.upperArm, coat, sh, 0, -0.15, 0);
     const el = joint(sh, 0, -0.3, 0);
+    part(geo.elbow, coat, el, 0, 0, 0);
     part(geo.forearm, coat, el, 0, -0.13, 0);
-    part(geo.mitten, mat(o.scarf, { roughness: 1 }), el, 0, -0.28, 0.01);
+    part(geo.cuff, trim, el, 0, -0.245, 0);
+    part(geo.mitten, mitten, el, 0, -0.3, 0.008);
+    const thumb = part(geo.thumb, mitten, el, -side * 0.035, -0.27, 0.035);
+    thumb.rotation.z = side * 0.6;
     return [sh, el] as const;
   });
 
   const legMat = mat(o.legs);
-  const bootMat = mat(o.boots, { roughness: 0.45 });
-  const bladeMat = mat("#d9dee8", { metalness: 1, roughness: 0.2 });
+  const bootMat = mat(o.boots, { roughness: 0.4 });
+  const steel = mat("#d9dee8", { metalness: 1, roughness: 0.2 });
   const legs = [-1, 1].map((side) => {
-    const hip = joint(pelvis, side * 0.1, 0, 0);
+    const hip = joint(pelvis, side * 0.095, 0, 0);
     part(geo.thigh, legMat, hip, 0, -0.22, 0);
     const knee = joint(hip, 0, -0.45, 0);
-    part(geo.shin, legMat, knee, 0, -0.2, 0);
-    part(geo.boot, bootMat, knee, 0, -0.44, 0.04);
-    part(geo.blade, bladeMat, knee, 0, -0.53, 0.04);
+    part(geo.knee, legMat, knee, 0, 0, 0);
+    part(geo.shin, legMat, knee, 0, -0.19, 0);
+    part(geo.bootTop, bootMat, knee, 0, -0.37, 0);
+    part(geo.boot, bootMat, knee, 0, -0.44, 0.035);
+    part(geo.bladePost, steel, knee, 0, -0.535, -0.06);
+    part(geo.bladePost, steel, knee, 0, -0.535, 0.12);
+    part(geo.blade, steel, knee, 0, -0.585, 0.035);
     return [hip, knee] as const;
   });
 
@@ -154,7 +267,7 @@ function buildRig(o: Outfit, scale: number): Rig {
   };
 }
 
-const skaterMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
+const skaterMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, envMapIntensity: 0.6 });
 
 /**
  * Merge the meshes rigidly attached to each joint into one vertex-coloured
@@ -209,15 +322,15 @@ const eight = figureEight(C.x - 1, C.z, 6, 7);
 
 const SKIN = ["#f1c7a5", "#d9a27e", "#a8704e", "#f3d2b8", "#7d4f35"];
 const DEFS: SkaterDef[] = [
-  { path: big, speed: 3.1, direction: 1, phase: 0, offset: 0.4, style: "partnerLeft", scale: 1, outfit: { coat: "#8e1b22", legs: "#2a2a35", hat: "#efe8dc", scarf: "#efe8dc", skin: SKIN[0], boots: "#f2f0ea" } },
-  { path: big, speed: 3.1, direction: 1, phase: 0, offset: -0.4, style: "partnerRight", scale: 1.04, outfit: { coat: "#1f3a5c", legs: "#22252c", hat: "#8e1b22", scarf: "#8e1b22", skin: SKIN[1], boots: "#1a1a1d" } },
-  { path: mid, speed: 2.2, direction: -1, phase: 1.4, offset: 0.35, style: "partnerLeft", scale: 1, outfit: { coat: "#2f5a44", legs: "#33302d", hat: "#c9a24a", scarf: "#c9a24a", skin: SKIN[2], boots: "#1a1a1d" } },
-  { path: mid, speed: 2.2, direction: -1, phase: 1.4, offset: -0.3, style: "child", scale: 0.62, outfit: { coat: "#d14b3c", legs: "#2b3a66", hat: "#f2f0ea", scarf: "#2b3a66", skin: SKIN[0], boots: "#f2f0ea" } },
-  { path: big, speed: 3.8, direction: 1, phase: 2.6, offset: 0, style: "speed", scale: 1, outfit: { coat: "#3b2f4a", legs: "#1d1d22", hat: "#3b2f4a", scarf: "#d6b46a", skin: SKIN[3], boots: "#1a1a1d" } },
-  { path: eight, speed: 1.9, direction: 1, phase: 0.5, offset: 0, style: "glider", scale: 0.97, outfit: { coat: "#e8e1d4", legs: "#e8e1d4", hat: "#a51d2d", scarf: "#a51d2d", skin: SKIN[4], boots: "#f2f0ea" } },
-  { path: big, speed: 2.7, direction: 1, phase: 4.4, offset: 0, style: "stroll", scale: 0.98, outfit: { coat: "#6b4a2f", legs: "#2a2a35", hat: "#2f5a44", scarf: "#2f5a44", skin: SKIN[1], boots: "#2a1d15" } },
-  { path: mid, speed: 2.5, direction: -1, phase: 4.2, offset: 0, style: "stroll", scale: 0.92, outfit: { coat: "#b04a6a", legs: "#26262e", hat: "#efe8dc", scarf: "#efe8dc", skin: SKIN[3], boots: "#f2f0ea" } },
-  { path: big, speed: 2.9, direction: 1, phase: 5.5, offset: 0, style: "stroll", scale: 1.02, outfit: { coat: "#2c4f6e", legs: "#1d1d22", hat: "#d6b46a", scarf: "#a51d2d", skin: SKIN[2], boots: "#1a1a1d" } },
+  { path: big, speed: 3.1, direction: 1, phase: 0, offset: 0.4, style: "partnerLeft", scale: 1, outfit: { coat: "#8e1b22", legs: "#2a2a35", hat: "#efe8dc", scarf: "#efe8dc", skin: SKIN[0], hair: "#6b3a1f", long: true, boots: "#f2f0ea" } },
+  { path: big, speed: 3.1, direction: 1, phase: 0, offset: -0.4, style: "partnerRight", scale: 1.04, outfit: { coat: "#1f3a5c", legs: "#22252c", hat: "#8e1b22", scarf: "#8e1b22", skin: SKIN[1], hair: "#1b1210", long: false, boots: "#1a1a1d" } },
+  { path: mid, speed: 2.2, direction: -1, phase: 1.4, offset: 0.35, style: "partnerLeft", scale: 1, outfit: { coat: "#2f5a44", legs: "#33302d", hat: "#c9a24a", scarf: "#c9a24a", skin: SKIN[2], hair: "#2a1a12", long: true, boots: "#1a1a1d" } },
+  { path: mid, speed: 2.2, direction: -1, phase: 1.4, offset: -0.3, style: "child", scale: 0.62, outfit: { coat: "#d14b3c", legs: "#2b3a66", hat: "#f2f0ea", scarf: "#2b3a66", skin: SKIN[0], hair: "#c98d4a", long: true, boots: "#f2f0ea" } },
+  { path: big, speed: 3.8, direction: 1, phase: 2.6, offset: 0, style: "speed", scale: 1, outfit: { coat: "#3b2f4a", legs: "#1d1d22", hat: "#3b2f4a", scarf: "#d6b46a", skin: SKIN[3], hair: "#d8b27a", long: false, boots: "#1a1a1d" } },
+  { path: eight, speed: 1.9, direction: 1, phase: 0.5, offset: 0, style: "glider", scale: 0.97, outfit: { coat: "#e8e1d4", legs: "#e8e1d4", hat: "#a51d2d", scarf: "#a51d2d", skin: SKIN[4], hair: "#1b1210", long: true, boots: "#f2f0ea" } },
+  { path: big, speed: 2.7, direction: 1, phase: 4.4, offset: 0, style: "stroll", scale: 0.98, outfit: { coat: "#6b4a2f", legs: "#2a2a35", hat: "#2f5a44", scarf: "#2f5a44", skin: SKIN[1], hair: "#4a2e1c", long: false, boots: "#2a1d15" } },
+  { path: mid, speed: 2.5, direction: -1, phase: 4.2, offset: 0, style: "stroll", scale: 0.92, outfit: { coat: "#b04a6a", legs: "#26262e", hat: "#efe8dc", scarf: "#efe8dc", skin: SKIN[3], hair: "#a0522d", long: true, boots: "#f2f0ea" } },
+  { path: big, speed: 2.9, direction: 1, phase: 5.5, offset: 0, style: "stroll", scale: 1.02, outfit: { coat: "#2c4f6e", legs: "#1d1d22", hat: "#d6b46a", scarf: "#a51d2d", skin: SKIN[2], hair: "#2a1a12", long: false, boots: "#1a1a1d" } },
 ];
 
 interface SkaterState {

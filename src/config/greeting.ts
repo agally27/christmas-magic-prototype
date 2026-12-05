@@ -8,6 +8,14 @@
 
 export type TrackId = "starlight-waltz" | "silent-snowfall" | "none";
 
+/** What sits inside the snow globe (only the Snow Globe world uses it). */
+export type GlobeSceneId = "village" | "snowman" | "reindeer";
+export const GLOBE_SCENES: { id: GlobeSceneId; title: string }[] = [
+  { id: "village", title: "Village" },
+  { id: "snowman", title: "Snowman" },
+  { id: "reindeer", title: "Reindeer" },
+];
+
 export interface Narration {
   opening?: string;
   discovery?: string;
@@ -25,6 +33,8 @@ export interface GreetingConfig {
   subtitle?: string;
   /** Soundtrack chosen for this greeting. */
   music: TrackId;
+  /** Scene inside the snow globe. */
+  globe?: GlobeSceneId;
   /** Optional captions for the cinematic chapters. Defaults are used when omitted. */
   narration?: Narration;
 }
@@ -85,6 +95,7 @@ export function normaliseGreeting(
     subtitle:
       raw.subtitle === "" ? undefined : cleanText(raw.subtitle, LIMITS.subtitle) ?? base.subtitle,
     music,
+    globe: GLOBE_SCENES.some((g) => g.id === raw.globe) ? (raw.globe as GlobeSceneId) : base.globe,
     narration,
   };
 }

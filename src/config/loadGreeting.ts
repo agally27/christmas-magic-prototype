@@ -37,6 +37,7 @@ export async function loadGreeting(search: string): Promise<GreetingConfig> {
     message: "message",
     subtitle: "subtitle",
     music: "music",
+    scene: "globe",
   };
   for (const [param, key] of Object.entries(map)) {
     const value = params.get(param);
