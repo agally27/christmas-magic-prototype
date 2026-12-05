@@ -9,11 +9,13 @@
 export type TrackId = "starlight-waltz" | "silent-snowfall" | "none";
 
 /** What sits inside the snow globe (only the Snow Globe world uses it). */
-export type GlobeSceneId = "village" | "snowman" | "reindeer";
+export type GlobeSceneId = "village" | "snowman" | "reindeer" | "gingerbread" | "tree";
 export const GLOBE_SCENES: { id: GlobeSceneId; title: string }[] = [
   { id: "village", title: "Village" },
   { id: "snowman", title: "Snowman" },
   { id: "reindeer", title: "Reindeer" },
+  { id: "gingerbread", title: "Gingerbread" },
+  { id: "tree", title: "Tree & train" },
 ];
 
 export interface Narration {

@@ -39,7 +39,7 @@ const WORLD_FORMATS: Format[] = [
   {
     id: "snow-globe",
     title: "Snow Globe",
-    tagline: "A candlelit keepsake with a tiny village inside. Tap to shake it.",
+    tagline: "A candlelit keepsake. Choose what's inside, then tap to shake it.",
     path: "/snow-globe",
     kind: "world",
   },
@@ -235,7 +235,7 @@ function FormatGroup({
               <h3 className="font-serif text-xl text-gold-100">{f.title}</h3>
               <p className="mt-1 flex-1 font-sans text-[13px] leading-relaxed font-light text-gold-100/60">{f.tagline}</p>
               {f.id === "snow-globe" && (
-                <div className="mt-3 flex gap-1.5" role="group" aria-label="What's inside the globe">
+                <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="What's inside the globe">
                   {GLOBE_SCENES.map((g) => {
                     const on = (config.globe ?? "village") === g.id;
                     return (
@@ -244,7 +244,7 @@ function FormatGroup({
                         type="button"
                         aria-pressed={on}
                         onClick={() => onGlobe(g.id)}
-                        className={`flex-1 rounded-full border px-2 py-1 font-serif text-[14px] italic transition ${
+                        className={`flex-auto rounded-full border px-2.5 py-1 font-serif text-[14px] whitespace-nowrap italic transition ${
                           on ? "border-gold-300/70 bg-gold-200/15 text-gold-100" : "border-white/10 text-gold-100/55 hover:border-white/25"
                         }`}
                       >

@@ -8,7 +8,7 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | --- | --- | --- |
 | Winter Village | `/village` | The original 3D film: snowfall, the tree, the market and skaters on the lake (52 s) |
 | Lantern Night | `/lanterns` | The same valley on a clear night: aurora, and the villagers releasing ~200 paper sky lanterns (48 s) |
-| Snow Globe | `/snow-globe` | A candlelit snow globe on a velvet table. Choose what's inside in the studio (or `?scene=`): a miniature of the village, a snowman, or reindeer with a sleigh. Shaken at key moments; tap to shake it yourself (46 s) |
+| Snow Globe | `/snow-globe` | A candlelit snow globe on a velvet table. Choose what's inside in the studio (or `?scene=`): a miniature of the village, a snowman, reindeer with a sleigh, a gingerbread house, or a decorated tree with a toy train (`village`, `snowman`, `reindeer`, `gingerbread`, `tree`). Shaken at key moments; tap to shake it yourself (46 s) |
 | Gilded Wreath | `/cards/wreath` | Flat card: a gold wreath draws itself, berries glint, gold dust rises |
 | Starlit Pine | `/cards/pine` | Flat card: a snowy fir with chasing lights, a pulsing star, shooting stars and snow |
 | Winter Postcard | `/cards/postcard` | Flat card: red-ink village sketch on cream with smoking chimneys, a stamp and a postmark. The back is the writing side |

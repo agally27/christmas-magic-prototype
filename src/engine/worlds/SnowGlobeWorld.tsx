@@ -15,7 +15,7 @@ import type { ChapterSpan } from "../timeline";
 import { conifer, GeometryBucket, paint } from "../utils/geometry";
 import { mulberry32 } from "../utils/random";
 import { WorldCanvas, type WorldProps } from "../WorldCanvas";
-import { ReindeerScene, SnowmanScene } from "./globeScenes";
+import { GingerbreadScene, ReindeerScene, SnowmanScene, TreeScene } from "./globeScenes";
 
 /*
  * A snow globe on a velvet table by candlelight. Inside the glass is a
@@ -37,7 +37,7 @@ export const GLOBE_CHAPTERS: ChapterSpan[] = [
 ];
 
 /** Moments the globe is shaken during the sequence. */
-const SHAKES = [0.4, 12.5, 36.4];
+const SHAKES = [0.4, 12.5, 24.4, 36.4];
 
 const C = CENTER;
 const GLOBE_SHOTS: ShotList = {
@@ -113,7 +113,7 @@ export function SnowGlobeWorld(props: WorldProps) {
           <WobbleGroup>
             <GlobeBase />
             <group position={[0, GROUND_Y, 0]} scale={MINI}>
-              {props.variant === "snowman" ? <SnowmanScene /> : props.variant === "reindeer" ? <ReindeerScene /> : <MiniVillage />}
+              <GlobeInterior variant={props.variant} />
             </group>
             <pointLight position={[0, GROUND_Y + 1.0, 0.5]} color="#ffc27a" intensity={0.9} distance={2.6} decay={2} />
             <GlobeSnow count={quality.tier === "high" ? 900 : 500} />
@@ -126,6 +126,21 @@ export function SnowGlobeWorld(props: WorldProps) {
 }
 
 /* ------------------------------------------------------------------------ */
+
+function GlobeInterior({ variant }: { variant?: string }) {
+  switch (variant) {
+    case "snowman":
+      return <SnowmanScene />;
+    case "reindeer":
+      return <ReindeerScene />;
+    case "gingerbread":
+      return <GingerbreadScene />;
+    case "tree":
+      return <TreeScene />;
+    default:
+      return <MiniVillage />;
+  }
+}
 
 function ShakeDriver({ timeline }: { timeline: WorldProps["timeline"] }) {
   const last = useRef(0);
@@ -559,17 +574,22 @@ function GlobeSnow({ count }: { count: number }) {
       let x = p[ix];
       let y = p[ix + 1];
       let z = p[ix + 2];
-      // A fresh shake scatters every flake in a random direction, so the
-      // snow fills the whole globe instead of moving as one sheet.
+      // A fresh shake throws every flake towards a random spot anywhere in
+      // the globe, weighted towards the top, so the snow fills the whole
+      // dome and then drifts down through it, not just the bottom.
       if (burst) {
-        const u = Math.random() * 2 - 1;
+        const reach = Math.min(1, 0.45 + shake.burstStrength * 0.6);
         const th = Math.random() * Math.PI * 2;
-        const sq = Math.sqrt(1 - u * u);
-        const kick = (0.5 + Math.random() * 1.1) * shake.burstStrength;
-        const grounded = y <= floorY + 0.02 ? 0.9 : 0.35;
-        v[ix] += sq * Math.cos(th) * kick;
-        v[ix + 1] += Math.abs(u) * kick * 0.6 + grounded * shake.burstStrength;
-        v[ix + 2] += sq * Math.sin(th) * kick;
+        // Height: biased upwards (sqrt), from the floor to near the crown.
+        const ty = floorY + 0.1 + Math.sqrt(Math.random()) * (maxR - 0.1 - floorY - 0.1);
+        const ring = Math.sqrt(Math.max(0, maxR * maxR - ty * ty)) * Math.sqrt(Math.random()) * 0.95;
+        const tx = Math.cos(th) * ring;
+        const tz = Math.sin(th) * ring;
+        // With drag k, a velocity of d*k travels d before it dies away.
+        const k = 2.1;
+        v[ix] = (tx - x) * k * reach + (Math.random() - 0.5) * 0.3;
+        v[ix + 1] = (ty - y) * k * reach + 0.25;
+        v[ix + 2] = (tz - z) * k * reach + (Math.random() - 0.5) * 0.3;
       }
       const rxz = Math.hypot(x, z) + 1e-4;
       // Swirl of the liquid, plus a smooth turbulence field that keeps the
@@ -583,7 +603,7 @@ function GlobeSnow({ count }: { count: number }) {
       v[ix + 2] += ((x / rxz) * swirl + fz * turb) * dt;
       // Gentle gravity: each flake has its own weight, so they fall at
       // different speeds and drift down over ten or fifteen seconds.
-      v[ix + 1] += (fy * turb * 0.7 - (0.2 + lift[i] * 0.1)) * dt;
+      v[ix + 1] += (fy * turb * 0.7 - (0.11 + lift[i] * 0.06)) * dt;
       v[ix] *= drag;
       v[ix + 1] *= drag;
       v[ix + 2] *= drag;
