@@ -3,16 +3,16 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { ShotList } from "../camera/shots";
-import { applyWindSway, createSnowMaterial, worldUniforms } from "../materials/shared";
+import { createSnowMaterial, worldUniforms } from "../materials/shared";
 import { InstancedTrees, type Placement } from "../props/PineForest";
 import type { QualitySettings } from "../quality";
 import { GlowField, type GlowSpec } from "../scene/Glow";
 import { Sky } from "../scene/Sky";
 import { Snowfall } from "../scene/Snowfall";
 import type { ChapterSpan } from "../timeline";
-import { conifer, GeometryBucket, m4, paint } from "../utils/geometry";
+import { createFirMaterial, mergeFirs, placedFir, firTree } from "../utils/fir";
+import { GeometryBucket, m4, paint } from "../utils/geometry";
 import { mulberry32 } from "../utils/random";
 import { WorldCanvas, type WorldProps } from "../WorldCanvas";
 import { coneLights, FairyLights, glowMaterial, Motes, SnowGround, type FairyLight } from "./kit";
@@ -44,6 +44,7 @@ function ground(x: number, z: number) {
 const C = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
 const P = (z: number, y: number, dx = 0) => C(pathX(z) + dx, y + ground(pathX(z) + dx, z), z);
 const SHOTS: ShotList = {
+  floor: (x, z) => ground(x, z),
   portraitDrop: 0.2,
   keyframes: [
     // Opening: low on the path, the forest dark and tall around us.
@@ -169,18 +170,8 @@ function ForestLighting({ quality }: { quality: QualitySettings }) {
 /* ------------------------------------------------------------------------ */
 
 /** A tall fir with a bare lower trunk, as in old forest. */
-function tallFir(seed: number, height: number) {
-  const rng = mulberry32(seed);
-  const crown = conifer({ height: height * 0.62, radius: height * 0.12, tiers: 8, rng, snow: 0.35, green: "#14281b", branches: 9 });
-  crown.translate(0, height * 0.38, 0);
-  const trunk = paint(new THREE.CylinderGeometry(0.28, 0.55, height * 0.75, 9), "#2a1d17");
-  trunk.translate(0, height * 0.375, 0);
-  const prep = [trunk.toNonIndexed(), crown].map((g) => {
-    for (const k of Object.keys(g.attributes)) if (!["position", "normal", "color"].includes(k)) g.deleteAttribute(k);
-    if (!g.attributes.normal) g.computeVertexNormals();
-    return g;
-  });
-  return mergeGeometries(prep, false);
+function tallFir(seed: number, height: number, density = 1) {
+  return firTree({ height, radius: height * 0.13, seed, bare: 0.4, snow: 0.3, tint: "#b9c4b4", density });
 }
 
 function keepClear(x: number, z: number, margin: number) {
@@ -223,11 +214,8 @@ function TallForest({ quality }: { quality: QualitySettings }) {
     }
     return { spots: out, wrapped };
   }, [quality.tier]);
-  const geometries = useMemo(() => [tallFir(3, 28), tallFir(8, 34)], []);
-  const material = useMemo(
-    () => applyWindSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.4 }), 0.08, 30),
-    [],
-  );
+  const geometries = useMemo(() => [tallFir(3, 28, 0.6), tallFir(8, 34, 0.6)], []);
+  const material = useMemo(() => createFirMaterial({ sway: 0.08, swayHeight: 30 }), []);
   return (
     <group>
       {geometries.map((g, i) => (
@@ -254,9 +242,7 @@ function PathTrees({ quality }: { quality: QualitySettings }) {
       const h = 3.5 + rng() * 5;
       const r = h * 0.34;
       const y = ground(x, z) - 0.1;
-      const g = conifer({ height: h, radius: r, tiers: 5, rng, snow: 0.6, green: "#183522", branches: 8 });
-      g.translate(x, y, z);
-      trees.push(g);
+      trees.push(placedFir({ height: h, radius: r, seed: Math.round(z * 7), snow: 0.5, tint: "#dfe6d8", density: 1.2 }, x, y, z, rng() * 6));
       const order = THREE.MathUtils.clamp((62 - z) / 150, 0, 1);
       lights.push(...coneLights({ x, y: y + h * 0.15, z, radius: r * 0.95, height: h * 0.85, count: Math.round(h * r * 18 * density), colors: WARM, seed: Math.round(z * 10), order: [order, order + 0.02], inset: 1.02 }));
       glows.push({ position: [x, y + h * 0.45, z], color: "#ffa64d", size: h * 1.4, flicker: 0.2, base: 0.15 });
@@ -276,9 +262,9 @@ function PathTrees({ quality }: { quality: QualitySettings }) {
         lights.push({ position: [mx + lx, my - 0.05 + Math.sqrt(Math.max(0, 1 - u * u)) * mr * 0.6, mz + lz], color: WARM[i % 4], order: order + 0.01 });
       }
     }
-    return { trees: mergeGeometries(trees, false), mounds: mounds.build("snow")!, lights, glows };
+    return { trees: mergeFirs(trees), mounds: mounds.build("snow")!, lights, glows };
   }, [quality.tier]);
-  const treeMat = useMemo(() => applyWindSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 0.05, 8), []);
+  const treeMat = useMemo(() => createFirMaterial({ sway: 0.05, swayHeight: 8 }), []);
   const snow = useMemo(() => createSnowMaterial({ sparkle: 0.9 }), []);
   return (
     <group>
@@ -296,8 +282,7 @@ function GreatTree({ quality }: { quality: QualitySettings }) {
     const b = new GeometryBucket();
     const glows: GlowSpec[] = [];
     const y = ground(GREAT.x, GREAT.z) - 0.2;
-    const fir = conifer({ height: GREAT.h, radius: GREAT.r, tiers: 10, rng: mulberry32(19), snow: 0.4, green: "#1a3a24", branches: 12 });
-    fir.translate(GREAT.x, y, GREAT.z);
+    const fir = placedFir({ height: GREAT.h, radius: GREAT.r, seed: 19, snow: 0.35, tint: "#e6ecdc", density: 1.5 }, GREAT.x, y, GREAT.z);
     // Star.
     const star = new THREE.Shape();
     for (let i = 0; i < 10; i++) {
@@ -332,7 +317,7 @@ function GreatTree({ quality }: { quality: QualitySettings }) {
   }, [quality.tier]);
   const mats = useMemo(
     () => ({
-      fir: applyWindSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 0.05, 20),
+      fir: createFirMaterial({ sway: 0.05, swayHeight: 20 }),
       glow: glowMaterial(2.6),
       iron: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.4 }),
     }),

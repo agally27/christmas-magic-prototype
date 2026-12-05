@@ -4,8 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { createSnowMaterial, worldUniforms } from "../materials/shared";
 import { InstancedTrees, type Placement } from "../props/PineForest";
-import { applyWindSway } from "../materials/shared";
-import { conifer } from "../utils/geometry";
+import { createFirMaterial, firTree } from "../utils/fir";
 import { mulberry32 } from "../utils/random";
 
 /*
@@ -376,31 +375,34 @@ export function SnowGround({
 /* ------------------------------------------------------------------------ */
 
 const FIR_VARIANTS = [
-  { height: 9, radius: 2.6, tiers: 7, snow: 0.75, seed: 1 },
-  { height: 11, radius: 2.4, tiers: 8, snow: 0.6, seed: 2 },
-  { height: 7.5, radius: 2.9, tiers: 6, snow: 0.85, seed: 3 },
+  { height: 9, radius: 2.7, seed: 1 },
+  { height: 11, radius: 2.6, seed: 2 },
+  { height: 7.5, radius: 2.9, seed: 3 },
 ];
 
-/** Snow-laden firs at the given spots; the first `nearShadows` cast shadows. */
+/**
+ * Snow-laden firs at the given spots. The first `nearShadows` are full
+ * detail and cast shadows; the rest use lighter versions.
+ */
 export function Firs({
   spots,
-  green = "#0c2818",
+  tint = "#ffffff",
   snow = 1,
   nearShadows = 40,
 }: {
   spots: Placement[];
-  green?: string;
+  tint?: string;
   snow?: number;
   nearShadows?: number;
 }) {
   const geometries = useMemo(
-    () => FIR_VARIANTS.map((v) => conifer({ ...v, snow: Math.min(1, v.snow * snow), green, rng: mulberry32(v.seed * 131) })),
-    [green, snow],
+    () => ({
+      near: FIR_VARIANTS.map((v) => firTree({ ...v, snow: 0.75 * snow, tint })),
+      far: FIR_VARIANTS.map((v) => firTree({ ...v, snow: 0.75 * snow, tint, density: 0.5 })),
+    }),
+    [tint, snow],
   );
-  const material = useMemo(
-    () => applyWindSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.5 }), 0.1, 10),
-    [],
-  );
+  const material = useMemo(() => createFirMaterial({ sway: 0.1 }), []);
   const groups = useMemo(() => {
     const near: Placement[][] = FIR_VARIANTS.map(() => []);
     const far: Placement[][] = FIR_VARIANTS.map(() => []);
@@ -410,10 +412,10 @@ export function Firs({
   return (
     <group>
       {FIR_VARIANTS.map((_, i) => (
-        <InstancedTrees key={`n${i}`} geometry={geometries[i]} material={material} items={groups.near[i]} shadows />
+        <InstancedTrees key={`n${i}`} geometry={geometries.near[i]} material={material} items={groups.near[i]} shadows />
       ))}
       {FIR_VARIANTS.map((_, i) => (
-        <InstancedTrees key={`f${i}`} geometry={geometries[i]} material={material} items={groups.far[i]} />
+        <InstancedTrees key={`f${i}`} geometry={geometries.far[i]} material={material} items={groups.far[i]} />
       ))}
     </group>
   );

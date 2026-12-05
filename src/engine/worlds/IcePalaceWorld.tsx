@@ -43,6 +43,7 @@ function ground(x: number, z: number) {
 
 const C = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
 const SHOTS: ShotList = {
+  floor: (x, z) => ground(x, z),
   portraitDrop: 0.16,
   keyframes: [
     // Opening: low among the firs at the far end of the avenue.
@@ -56,7 +57,7 @@ const SHOTS: ShotList = {
     { t: 30, pos: C(-42, 13, -24), target: C(-2, 22, PZ - 2), fov: 46 },
     { t: 35, pos: C(-24, 36, -14), target: C(0, 34, PZ), fov: 46 },
     // Finale: back out along the avenue to frame the whole palace.
-    { t: 42, pos: C(9, 10, 6), target: C(0, 22, PZ), fov: 48 },
+    { t: 42, pos: C(5, 10, 4), target: C(0, 22, PZ), fov: 48 },
     { t: 48, pos: C(4, 4.5, 22), target: C(0, 21, PZ), fov: 46 },
   ],
   orbit: {
@@ -64,8 +65,8 @@ const SHOTS: ShotList = {
     height: 4.5,
     target: new THREE.Vector3(0, 21, PZ),
     startAngle: Math.atan2(4, 22 - PZ),
-    swing: 0.22,
-    dragLimit: 0.4,
+    swing: 0.09,
+    dragLimit: 0.2,
     speed: 0.05,
   },
 };
@@ -99,7 +100,9 @@ function PalaceScene({ quality }: { quality: QualitySettings }) {
     const rng = mulberry32(44);
     for (let z = 78; z > PZ + 20; z -= 6 + rng() * 3) {
       for (const s of [-1, 1]) {
-        const x = s * (11 + rng() * 4);
+        const x = s * (13 + rng() * 4);
+        // Keep the camera's path clear of branches.
+        if (SHOTS.keyframes.some((k) => Math.hypot(k.pos[0] - x, k.pos[2] - z) < 7.5)) continue;
         avenue.push({ x, y: ground(x, z) - 0.15, z, scale: 1.2 + rng() * 0.5, rot: rng() * 6 });
       }
     }
@@ -135,7 +138,7 @@ function PalaceScene({ quality }: { quality: QualitySettings }) {
       />
       <Palace quality={quality} />
       <AvenueLanterns />
-      <Firs spots={firs} nearShadows={50} snow={0.65} green="#0e2c1b" />
+      <Firs spots={firs} nearShadows={50} snow={0.65} />
       <Snowfall count={Math.round(quality.snowCount * 0.45)} />
     </>
   );

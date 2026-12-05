@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { TREE } from "../layout";
+import { heightAt, TREE } from "../layout";
 
 /**
  * The shot list. Each keyframe is a camera position, a look-at target and
@@ -31,6 +31,8 @@ export interface ShotList {
   scale?: number;
   /** Portrait finale: how far to tilt down so the subject clears the greeting (default 0.1). */
   portraitDrop?: number;
+  /** Ground height, so the camera never dips below the surface. */
+  floor?: (x: number, z: number) => number;
 }
 
 export interface Keyframe {
@@ -108,7 +110,7 @@ const tmpA = [0, 0, 0];
 const tmpB = [0, 0, 0];
 const tmpF = [0];
 
-export const VILLAGE_SHOTS: ShotList = { keyframes: KEYFRAMES, orbit: ORBIT };
+export const VILLAGE_SHOTS: ShotList = { keyframes: KEYFRAMES, orbit: ORBIT, floor: heightAt };
 
 /**
  * Lantern Night. Starts on the frozen lake under the aurora, turns to watch
@@ -121,6 +123,7 @@ export const VILLAGE_SHOTS: ShotList = { keyframes: KEYFRAMES, orbit: ORBIT };
  *  38–48s  Finale       descend to the tree, looking up into the lights
  */
 export const LANTERN_SHOTS: ShotList = {
+  floor: heightAt,
   keyframes: [
     { t: 0, pos: [-3, 1.5, -40], target: [-10, 26, -120], fov: 52 },
     { t: 6, pos: [-5, 1.7, -44], target: [-8, 14, -110], fov: 50 },

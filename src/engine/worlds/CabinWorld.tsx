@@ -10,7 +10,8 @@ import { GlowField, LightPools, type GlowSpec } from "../scene/Glow";
 import { Sky } from "../scene/Sky";
 import { Snowfall } from "../scene/Snowfall";
 import type { ChapterSpan } from "../timeline";
-import { conifer, GeometryBucket, m4, paint } from "../utils/geometry";
+import { createFirMaterial, placedFir } from "../utils/fir";
+import { GeometryBucket, m4, paint } from "../utils/geometry";
 import { mulberry32 } from "../utils/random";
 import { WorldCanvas, type WorldProps } from "../WorldCanvas";
 import { coneLights, FairyLights, Firs, glowMaterial, rolling, scatterFirs, SnowGround, stringLights, type FairyLight } from "./kit";
@@ -48,6 +49,7 @@ function ground(x: number, z: number) {
 
 const C = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
 const SHOTS: ShotList = {
+  floor: (x, z) => ground(x, z),
   portraitDrop: 0.2,
   keyframes: [
     // Opening: through the trees, the cabin glowing in a clearing.
@@ -129,7 +131,7 @@ function CabinScene({ quality }: { quality: QualitySettings }) {
       />
       <Cabin quality={quality} />
       <BigTree quality={quality} />
-      <Firs spots={firs} nearShadows={45} snow={0.9} green="#0d2a1b" />
+      <Firs spots={firs} nearShadows={45} snow={0.9} />
       <Smoke />
       <Snowfall count={Math.round(quality.snowCount * 0.85)} />
     </>
@@ -505,8 +507,7 @@ function roomTexture() {
 function BigTree({ quality }: { quality: QualitySettings }) {
   const built = useMemo(() => {
     const y = ground(TREE.x, TREE.z) - 0.2;
-    const fir = conifer({ height: TREE.h, radius: TREE.r, tiers: 9, rng: mulberry32(55), snow: 0.45, green: "#143522", branches: 11 });
-    fir.translate(TREE.x, y, TREE.z);
+    const fir = placedFir({ height: TREE.h, radius: TREE.r, seed: 55, snow: 0.6, tint: "#e2e9dc", density: 1.4 }, TREE.x, y, TREE.z);
     const star = new THREE.Shape();
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
@@ -523,7 +524,7 @@ function BigTree({ quality }: { quality: QualitySettings }) {
   }, [quality.tier]);
   const mats = useMemo(
     () => ({
-      fir: applyWindSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), 0.06, 12),
+      fir: createFirMaterial({ sway: 0.06, swayHeight: 12 }),
       star: glowMaterial(3.5),
     }),
     [],

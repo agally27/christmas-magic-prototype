@@ -40,6 +40,7 @@ const ground = (x: number, z: number) =>
 
 const C = (x: number, y: number, z: number): [number, number, number] => [x, y, z];
 const SHOTS: ShotList = {
+  floor: (x, z) => ground(x, z),
   portraitDrop: 0.3,
   scale: 0.15,
   keyframes: [
@@ -101,7 +102,7 @@ function GiftScene({ quality }: { quality: QualitySettings }) {
       <Sky look={SKY} />
       <GiftLighting quality={quality} />
       <SnowGround size={120} segments={quality.tier === "high" ? 160 : 100} height={ground} sparkle={1.3} />
-      <Firs spots={firs} nearShadows={0} snow={0.8} green="#0e2a1e" />
+      <Firs spots={firs} nearShadows={0} snow={0.8} />
       <Boughs />
       <Present />
       <Fountain count={quality.tier === "high" ? 900 : 500} />

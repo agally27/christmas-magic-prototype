@@ -4,8 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { cameraClearings } from "../camera/shots";
 import { COTTAGES, heightAt, lakeDistance, LAMPS, pathDistance, STALLS, TREE } from "../layout";
-import { applyWindSway } from "../materials/shared";
-import { conifer } from "../utils/geometry";
+import { createFirMaterial, firTree } from "../utils/fir";
 import { mulberry32 } from "../utils/random";
 
 export interface Placement {
@@ -17,9 +16,9 @@ export interface Placement {
 }
 
 const VARIANTS = [
-  { height: 9, radius: 2.6, tiers: 7, snow: 0.75, green: "#0b2616", seed: 1 },
-  { height: 11, radius: 2.4, tiers: 8, snow: 0.6, green: "#0a211a", seed: 2 },
-  { height: 7.5, radius: 2.9, tiers: 6, snow: 0.85, green: "#0d2a17", seed: 3 },
+  { height: 9, radius: 2.7, snow: 0.7, seed: 1 },
+  { height: 11, radius: 2.5, snow: 0.6, seed: 2 },
+  { height: 7.5, radius: 2.9, snow: 0.8, seed: 3 },
 ];
 
 /**
@@ -63,21 +62,21 @@ export function PineForest({ count }: { count: number }) {
   }, [count]);
 
   const geometries = useMemo(
-    () => VARIANTS.map((v) => conifer({ ...v, rng: mulberry32(v.seed * 97) })),
+    () => ({
+      near: VARIANTS.map((v) => firTree({ ...v, tint: "#d8e2d8" })),
+      far: VARIANTS.map((v) => firTree({ ...v, tint: "#d8e2d8", density: 0.5 })),
+    }),
     [],
   );
-  const material = useMemo(
-    () => applyWindSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, envMapIntensity: 0.5 }), 0.12, 10),
-    [],
-  );
+  const material = useMemo(() => createFirMaterial({ sway: 0.12 }), []);
 
   return (
     <group>
       {VARIANTS.map((_, i) => (
-        <InstancedTrees key={`n${i}`} geometry={geometries[i]} material={material} items={placements.near[i]} shadows />
+        <InstancedTrees key={`n${i}`} geometry={geometries.near[i]} material={material} items={placements.near[i]} shadows />
       ))}
       {VARIANTS.map((_, i) => (
-        <InstancedTrees key={`f${i}`} geometry={geometries[i]} material={material} items={placements.far[i]} />
+        <InstancedTrees key={`f${i}`} geometry={geometries.far[i]} material={material} items={placements.far[i]} />
       ))}
     </group>
   );

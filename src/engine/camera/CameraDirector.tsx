@@ -122,8 +122,11 @@ export function CameraDirector({ timeline, shots }: { timeline: Timeline; shots:
       } else {
         // Narrow screens: step back and lift the tree into the upper frame.
         const narrow = THREE.MathUtils.clamp((1.05 - aspect) / 0.5, 0, 1);
+        // Step back level with the camera (not along the line of sight, which
+        // would drive it into the ground when looking up at something tall).
         const back = 1 + 0.55 * compose * narrow;
-        camera.position.sub(state.target).multiplyScalar(back).add(state.target);
+        camera.position.x = state.target.x + (camera.position.x - state.target.x) * back;
+        camera.position.z = state.target.z + (camera.position.z - state.target.z) * back;
         camera.position.y += 1.5 * scale * compose * narrow;
         state.target.y -= dist * (shots.portraitDrop ?? 0.1) * compose;
       }
@@ -133,6 +136,12 @@ export function CameraDirector({ timeline, shots }: { timeline: Timeline; shots:
     camera.position
       .addScaledVector(state.right, state.smoothPointer.x * amount)
       .addScaledVector(state.up, state.smoothPointer.y * amount * 0.45);
+
+    // Never below the ground.
+    if (shots.floor) {
+      const min = shots.floor(camera.position.x, camera.position.z) + 1.1 * scale;
+      if (camera.position.y < min) camera.position.y = min;
+    }
 
     // Handheld breathing, very slight.
     const breathe = new THREE.Vector3(
