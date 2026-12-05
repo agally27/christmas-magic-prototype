@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
 import { CardRoute } from "@/cards/CardRoute";
+import { shareMetadata, type SearchParams } from "../../share-metadata";
 
-export const metadata: Metadata = { title: "Winter Postcard · Christmas Magic" };
+export function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
+  return shareMetadata("postcard", searchParams);
+}
 
 export default function Page() {
   return <CardRoute design="postcard" />;

@@ -35,6 +35,9 @@ export function IntroGate({
         </h1>
       </div>
       <div className="reveal mt-3 h-px w-40 bg-gradient-to-r from-transparent via-gold-300/70 to-transparent" style={{ animationDelay: "1.3s" }} />
+      <p className="reveal mt-4 font-serif text-lg text-gold-100/80 italic" style={{ animationDelay: "1.6s" }}>
+        with love from {config.senderName}
+      </p>
 
       <div className="mt-12 h-16">
         {ready ? (

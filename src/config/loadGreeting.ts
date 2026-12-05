@@ -24,6 +24,16 @@ export async function loadGreeting(search: string): Promise<GreetingConfig> {
     }
   }
 
+  return applyLinkParams(params, config);
+}
+
+/**
+ * The synchronous part of resolution: the packed `?g=` config and the
+ * individual overrides. Shared with the server, which uses it to build
+ * personalised link previews.
+ */
+export function applyLinkParams(params: URLSearchParams, base: GreetingConfig = EXAMPLE_GREETING): GreetingConfig {
+  let config = base;
   const packed = params.get("g");
   if (packed) {
     const decoded = decodeConfig(packed);

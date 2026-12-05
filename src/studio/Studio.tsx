@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { TRACKS } from "@/audio/tracks";
 import { CARDS, type CardDesign } from "@/cards/designs";
 import { SnowCanvas } from "@/cards/SnowCanvas";
+import { SendSheet } from "./SendSheet";
 import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig, type TrackId } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
 
@@ -60,7 +61,6 @@ const CARD_FORMATS: Format[] = Object.values(CARDS).map((c) => ({
  */
 export function Studio() {
   const [config, setConfig] = useState<GreetingConfig>(EXAMPLE_GREETING);
-  const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -91,16 +91,8 @@ export function Studio() {
 
   const linkFor = (f: Format) => `${f.path}${query}`;
 
-  const copy = async (f: Format) => {
-    const url = `${window.location.origin}${linkFor(f)}`;
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      window.prompt("Copy this link", url);
-    }
-    setCopied(f.id);
-    setTimeout(() => setCopied((c) => (c === f.id ? null : c)), 1800);
-  };
+  const [sending, setSending] = useState<Format | null>(null);
+  const send = (f: Format) => setSending(f);
 
   const previewConfig = useMemo(() => normaliseGreeting({ ...config, subtitle: config.subtitle ?? "" }), [config]);
 
@@ -175,8 +167,7 @@ export function Studio() {
               formats={WORLD_FORMATS}
               config={previewConfig}
               linkFor={linkFor}
-              copy={copy}
-              copied={copied}
+              send={send}
               onGlobe={(globe) => update({ globe })}
             />
             <FormatGroup
@@ -185,13 +176,13 @@ export function Studio() {
               formats={CARD_FORMATS}
               config={previewConfig}
               linkFor={linkFor}
-              copy={copy}
-              copied={copied}
+              send={send}
               onGlobe={(globe) => update({ globe })}
             />
           </div>
         </div>
       </div>
+      {sending && <SendSheet formatTitle={sending.title} path={linkFor(sending)} config={previewConfig} onClose={() => setSending(null)} />}
     </main>
   );
 }
@@ -211,8 +202,7 @@ function FormatGroup({
   formats,
   config,
   linkFor,
-  copy,
-  copied,
+  send,
   onGlobe,
 }: {
   title: string;
@@ -220,8 +210,7 @@ function FormatGroup({
   formats: Format[];
   config: GreetingConfig;
   linkFor: (f: Format) => string;
-  copy: (f: Format) => void;
-  copied: string | null;
+  send: (f: Format) => void;
   onGlobe: (g: GlobeSceneId) => void;
 }) {
   return (
@@ -274,10 +263,10 @@ function FormatGroup({
                 </a>
                 <button
                   type="button"
-                  onClick={() => copy(f)}
+                  onClick={() => send(f)}
                   className="flex-1 rounded-full px-3 py-2 font-sans text-[11px] tracking-[0.16em] whitespace-nowrap text-gold-100/70 uppercase ring-1 ring-white/15 transition hover:text-gold-100 hover:ring-white/30"
                 >
-                  {copied === f.id ? "Copied ✓" : "Copy link"}
+                  Send ✦
                 </button>
               </div>
             </div>

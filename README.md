@@ -145,11 +145,35 @@ How to drop them in:
   - Repeats lift the melody an octave and add a counter-line.
 - The player is a small frosted pill: play/pause, a live equaliser, the track title and a volume slider. The volume slider opens on hover, or on tap on mobile.
 
+## Sending a greeting
+
+A greeting is sent as a **link**. The whole greeting travels inside the link (`?g=`), so no database or account is needed. Every send option in the studio uses that same link.
+
+- **Send sheet** (`src/studio/SendSheet.tsx`). Opens from *Send ✦* on any format tile and offers:
+  - *Share…*: the phone's own share sheet (`navigator.share`). It appears only on iPhone, Android and Safari.
+  - WhatsApp (`wa.me`), Messages (`sms:`) and Email (`mailto:`), each with a ready-written message and the link.
+  - Copy link, and Open preview.
+  - A QR code (`qrcode`) you can download and print inside a paper card.
+- **Link previews**:
+  - Each format page sets personalised Open Graph and Twitter metadata in `src/app/share-metadata.ts`, for example "A Christmas gift for Kelly · From Andy and Theo Xxx".
+  - `/api/og` (`src/app/api/og/route.tsx`) draws a 1200×630 preview image: a still of the format with the recipient's name in script.
+  - The image is rendered with `next/og` and converted to a small JPEG with `sharp`, because WhatsApp ignores large preview images.
+  - Format titles, preview stills and share text are in `src/config/formats.ts`.
+- **Unwrapping**:
+  - The flat cards arrive in a matching envelope (`src/cards/Envelope.tsx`). Tapping the wax seal opens it and starts the music.
+  - The 3D worlds show "with love from …" on the opening gate.
+
+Things to know:
+
+- Messaging apps fetch link previews anonymously. Vercel **preview** deployments are behind Vercel Authentication by default, so they show no preview. Test with the production URL, or turn off Deployment Protection.
+- WhatsApp and iMessage cache a link's preview the first time they fetch it.
+- Links are long, and anyone with a link can read the message in it. Short links would need a small database.
+
 ## Deliberately out of scope (for now)
 
 Authentication, payments, Supabase/storage, and SaaS administration, as requested. Natural next steps:
 
 1. Device testing on real phones and tuning of the low tier.
 2. Commissioned soundtrack and hero character assets (see above).
-3. A greeting API behind `loadGreeting`, plus server-rendered Open Graph previews of each greeting.
+3. A greeting API behind `loadGreeting`, which would also allow short links (`/g/abc123`) and private greetings.
 4. More "themes" via `palette.ts` and alternative shot lists (dawn, aurora night).

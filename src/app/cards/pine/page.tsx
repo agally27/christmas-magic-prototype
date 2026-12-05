@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
 import { CardRoute } from "@/cards/CardRoute";
+import { shareMetadata, type SearchParams } from "../../share-metadata";
 
-export const metadata: Metadata = { title: "Starlit Pine · Christmas Magic" };
+export function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
+  return shareMetadata("pine", searchParams);
+}
 
 export default function Page() {
   return <CardRoute design="pine" />;

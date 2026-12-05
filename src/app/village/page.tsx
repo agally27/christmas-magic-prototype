@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
 import { WorldRoute } from "@/experience/WorldRoute";
+import { shareMetadata, type SearchParams } from "../share-metadata";
 
-export const metadata: Metadata = { title: "Winter Village · Christmas Magic" };
+export function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
+  return shareMetadata("village", searchParams);
+}
 
 export default function Page() {
   return <WorldRoute world="village" />;

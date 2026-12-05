@@ -6,6 +6,7 @@ import { MusicPlayer } from "@/audio/MusicPlayer";
 import type { GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
 import { CARDS, type CardId } from "./designs";
+import { Envelope } from "./Envelope";
 import { SnowCanvas } from "./SnowCanvas";
 
 /**
@@ -20,6 +21,7 @@ export default function CardExperience({ design: designId }: { design: CardId })
   const [config, setConfig] = useState<GreetingConfig | null>(null);
   const [started, setStarted] = useState(false);
   const [flipped, setFlipped] = useState(false);
+  const [envelope, setEnvelope] = useState<"sealed" | "opening" | "gone">("sealed");
   const tilt = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -61,6 +63,16 @@ export default function CardExperience({ design: designId }: { design: CardId })
     setFlipped((f) => !f);
   }, [config, started, music]);
 
+  const openEnvelope = useCallback(() => {
+    if (!config) return;
+    // This tap is the gesture that allows sound.
+    music.unlock();
+    void music.play(config.music);
+    setStarted(true);
+    setEnvelope("opening");
+    setTimeout(() => setEnvelope("gone"), 1900);
+  }, [config, music]);
+
   const width =
     design.aspect < 1
       ? `min(84vw, calc(74svh * ${design.aspect.toFixed(4)}), 470px)`
@@ -70,7 +82,9 @@ export default function CardExperience({ design: designId }: { design: CardId })
     <main className="fixed inset-0 overflow-hidden select-none" style={{ background: design.backdrop }}>
       <SnowCanvas className="absolute inset-0" density={0.9} />
 
-      {config && (
+      {config && <Envelope config={config} theme={design.envelope} phase={envelope} onOpen={openEnvelope} />}
+
+      {config && envelope !== "sealed" && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-[4svh] px-4">
           <div className="card-enter">
             <div className="card-float" style={{ perspective: "1800px" }}>
@@ -113,7 +127,7 @@ export default function CardExperience({ design: designId }: { design: CardId })
           </div>
 
           <p className="reveal font-sans text-[11px] tracking-[0.4em] text-gold-100/60 uppercase" style={{ animationDelay: "3.5s" }}>
-            {!started ? "Tap the card to open it" : flipped ? "Tap to turn it back over" : "Tap to read the message"}
+            {!flipped && !started ? "Tap the card to open it" : flipped ? "Tap to turn it back over" : "Tap to read the message"}
           </p>
         </div>
       )}
