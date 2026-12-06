@@ -34,9 +34,7 @@ export const HIGH: QualitySettings = {
 
 export const LOW: QualitySettings = {
   tier: "low",
-  // Phones render at up to 2x for sharper edges; the PerformanceMonitor steps
-  // this down at runtime if the frame rate drops. Revert to 1.5 if too slow.
-  dpr: [1, 2],
+  dpr: [1, 1.5],
   shadows: true,
   shadowMapSize: 1024,
   snowCount: 3800,
