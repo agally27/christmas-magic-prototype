@@ -4,7 +4,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { cameraClearings } from "../camera/shots";
 import { COTTAGES, heightAt, lakeDistance, LAMPS, pathDistance, STALLS, TREE } from "../layout";
-import { createFirMaterial, firTree } from "../utils/fir";
+import { createFirMaterial, firDepth, firTree } from "../utils/fir";
 import { mulberry32 } from "../utils/random";
 
 export interface Placement {
@@ -118,6 +118,7 @@ export function InstancedTrees({
       args={[geometry, material, items.length]}
       castShadow={shadows}
       receiveShadow={shadows}
+      customDepthMaterial={firDepth(material)}
     />
   );
 }

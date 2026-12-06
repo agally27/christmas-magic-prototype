@@ -360,18 +360,78 @@ export function createFirMaterial(opts: { sway?: number; swayHeight?: number; sn
         }`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uSnowColor;\nvarying float vSnow;\nvarying vec3 vFirPos;")
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform vec3 uSnowColor;
+        varying float vSnow;
+        varying vec3 vFirPos;
+        float firHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+        // Smooth value noise, so snow forms soft clumps rather than square cells.
+        float firNoise(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = p - i;
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(firHash(i), firHash(i + vec3(1, 0, 0)), f.x), mix(firHash(i + vec3(0, 1, 0)), firHash(i + vec3(1, 1, 0)), f.x), f.y),
+            mix(mix(firHash(i + vec3(0, 0, 1)), firHash(i + vec3(1, 0, 1)), f.x), mix(firHash(i + vec3(0, 1, 1)), firHash(i + vec3(1, 1, 1)), f.x), f.y),
+            f.z);
+        }`,
+      )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
         {
           // Snow clumps on the upper side of branches, broken up by noise.
-          float n = fract(sin(dot(floor(vFirPos * 9.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float n = firNoise(vFirPos * 3.2) * 0.65 + firNoise(vFirPos * 9.0) * 0.35;
           float s = vSnow * (gl_FrontFacing ? 1.0 : 0.15) * smoothstep(0.25, 0.75, n * 0.6 + vSnow * 0.7);
           diffuseColor.rgb = mix(diffuseColor.rgb, uSnowColor, clamp(s, 0.0, 0.92));
         }`,
       );
   };
   mat.customProgramCacheKey = () => `fir-${sway}-${swayH}`;
+  mat.userData.depthMaterial = createFirDepthMaterial(mat.map!, sway, swayH);
   return mat;
+}
+
+/** Shared sway, so shadows move with the branches. */
+const SWAY_GLSL = `{
+  #ifdef USE_INSTANCING
+    vec3 anchor = instanceMatrix[3].xyz;
+  #else
+    vec3 anchor = modelMatrix[3].xyz;
+  #endif
+  float k = pow(clamp(position.y / uSwayHeight, 0.0, 1.5), 2.0);
+  float t = uTime * 0.7 + anchor.x * 0.071 + anchor.z * 0.053;
+  float gust = 0.6 + 0.4 * sin(uTime * 0.23 + anchor.x * 0.01);
+  transformed.x += (sin(t) * 0.7 + sin(t * 2.7) * 0.2) * k * uSwayAmount * gust;
+  transformed.z += cos(t * 0.83) * 0.45 * k * uSwayAmount * gust;
+}`;
+
+/**
+ * Shadow caster for fir trees. Samples the branch alpha from a blurred mip so
+ * the shadow reads as soft clumps of foliage rather than the fine needle
+ * cut-outs, which alias into a speckled pattern in the shadow map.
+ */
+function createFirDepthMaterial(map: THREE.Texture, sway: number, swayH: number) {
+  const depth = new THREE.MeshDepthMaterial({ map, alphaTest: 0.3, side: THREE.DoubleSide });
+  depth.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = worldUniforms.uTime;
+    shader.uniforms.uSwayAmount = { value: sway };
+    shader.uniforms.uSwayHeight = { value: swayH };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uSwayAmount;\nuniform float uSwayHeight;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${SWAY_GLSL}`);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      "diffuseColor.a *= texture2D( map, vMapUv, 2.5 ).a * 1.35;",
+    );
+  };
+  depth.customProgramCacheKey = () => `fir-depth-${sway}-${swayH}`;
+  return depth;
+}
+
+/** The soft shadow caster that goes with a fir material. */
+export function firDepth(material: THREE.Material): THREE.Material | undefined {
+  return material.userData.depthMaterial;
 }

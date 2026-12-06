@@ -11,7 +11,7 @@ import { GlowField, type GlowSpec } from "../scene/Glow";
 import { Sky } from "../scene/Sky";
 import { Snowfall } from "../scene/Snowfall";
 import type { ChapterSpan } from "../timeline";
-import { createFirMaterial, mergeFirs, placedFir, firTree } from "../utils/fir";
+import { createFirMaterial, firDepth, mergeFirs, placedFir, firTree } from "../utils/fir";
 import { GeometryBucket, m4, paint } from "../utils/geometry";
 import { mulberry32 } from "../utils/random";
 import { WorldCanvas, type WorldProps } from "../WorldCanvas";
@@ -268,7 +268,7 @@ function PathTrees({ quality }: { quality: QualitySettings }) {
   const snow = useMemo(() => createSnowMaterial({ sparkle: 0.9 }), []);
   return (
     <group>
-      <mesh geometry={built.trees} material={treeMat} castShadow receiveShadow />
+      <mesh geometry={built.trees} material={treeMat} customDepthMaterial={firDepth(treeMat)} castShadow receiveShadow />
       <mesh geometry={built.mounds} material={snow} receiveShadow />
       <FairyLights lights={built.lights} size={0.2} intensity={3.6} minPixels={2} window={PATH_LIGHTS} base={0.04} twinkle={0.45} />
       <GlowField glows={built.glows} intensity={0.9} />
@@ -325,7 +325,7 @@ function GreatTree({ quality }: { quality: QualitySettings }) {
   );
   return (
     <group>
-      <mesh geometry={built.fir} material={mats.fir} castShadow receiveShadow />
+      <mesh geometry={built.fir} material={mats.fir} customDepthMaterial={firDepth(mats.fir)} castShadow receiveShadow />
       <mesh geometry={built.glow} material={mats.glow} />
       <mesh geometry={built.iron} material={mats.iron} />
       <FairyLights lights={built.lights} size={0.24} intensity={3.4} minPixels={2.2} window={TREE_LIGHTS} base={0.02} twinkle={0.4} />

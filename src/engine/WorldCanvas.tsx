@@ -8,6 +8,7 @@ import { Suspense, useMemo, useRef, useState, type ReactNode } from "react";
 import { CameraDirector } from "./camera/CameraDirector";
 import type { ShotList } from "./camera/shots";
 import { detectQuality, type QualitySettings } from "./quality";
+import "./utils/smoothShadows";
 import type { Timeline } from "./timeline";
 
 export interface WorldProps {

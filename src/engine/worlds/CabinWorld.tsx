@@ -10,7 +10,7 @@ import { GlowField, LightPools, type GlowSpec } from "../scene/Glow";
 import { Sky } from "../scene/Sky";
 import { Snowfall } from "../scene/Snowfall";
 import type { ChapterSpan } from "../timeline";
-import { createFirMaterial, placedFir } from "../utils/fir";
+import { createFirMaterial, firDepth, placedFir } from "../utils/fir";
 import { GeometryBucket, m4, paint } from "../utils/geometry";
 import { mulberry32 } from "../utils/random";
 import { WorldCanvas, type WorldProps } from "../WorldCanvas";
@@ -538,7 +538,7 @@ function BigTree({ quality }: { quality: QualitySettings }) {
   const glows: GlowSpec[] = useMemo(() => [{ position: [TREE.x, built.y + TREE.h + 0.7, TREE.z], color: "#ffe0a0", size: 3.2, flicker: 0.05, base: 0.4 }], [built.y]);
   return (
     <group>
-      <mesh geometry={built.fir} material={mats.fir} castShadow receiveShadow />
+      <mesh geometry={built.fir} material={mats.fir} customDepthMaterial={firDepth(mats.fir)} castShadow receiveShadow />
       <mesh ref={starRef} geometry={built.star} material={mats.star} position={[TREE.x, built.y + TREE.h + 0.7, TREE.z]} />
       <FairyLights lights={built.lights} size={0.2} intensity={3.4} window={TREE_LIGHTS} base={0.03} twinkle={0.35} minPixels={2.2} />
       <GlowField glows={glows} />
