@@ -1,6 +1,6 @@
 import type { GreetingConfig } from "./greeting";
 
-export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard";
+export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
 export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card" }> = {
@@ -14,6 +14,12 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   wreath: { title: "Gilded Wreath", path: "/cards/wreath", kind: "card" },
   pine: { title: "Starlit Pine", path: "/cards/pine", kind: "card" },
   postcard: { title: "Winter Postcard", path: "/cards/postcard", kind: "card" },
+  robin: { title: "Robin & Holly", path: "/cards/robin", kind: "card" },
+  candles: { title: "Candlelight", path: "/cards/candles", kind: "card" },
+  reindeer: { title: "Reindeer Moon", path: "/cards/reindeer", kind: "card" },
+  bauble: { title: "Glass Bauble", path: "/cards/bauble", kind: "card" },
+  aurora: { title: "Northern Lights", path: "/cards/aurora", kind: "card" },
+  snowflakes: { title: "Paper Snowflakes", path: "/cards/snowflakes", kind: "card" },
 };
 
 /** Picture used for link previews and thumbnails, in /public/previews. */

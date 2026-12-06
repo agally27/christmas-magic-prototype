@@ -4,8 +4,14 @@ import { PostcardBack, PostcardFront } from "./PostcardCard";
 import type { EnvelopeTheme } from "./Envelope";
 import type { FaceProps } from "./shared";
 import { WreathBack, WreathFront } from "./WreathCard";
+import { RobinBack, RobinFront } from "./RobinCard";
+import { CandleBack, CandleFront } from "./CandleCard";
+import { ReindeerBack, ReindeerFront } from "./ReindeerCard";
+import { BaubleBack, BaubleFront } from "./BaubleCard";
+import { AuroraBack, AuroraFront } from "./AuroraCard";
+import { SnowflakeBack, SnowflakeFront } from "./SnowflakeCard";
 
-export type CardId = "wreath" | "pine" | "postcard";
+export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes";
 
 export interface CardDesign {
   id: CardId;
@@ -54,5 +60,70 @@ export const CARDS: Record<CardId, CardDesign> = {
     envelope: { paper: "#f4ecd9", liner: "#ad2230", ink: "#ad2230" },
     Front: PostcardFront,
     Back: PostcardBack,
+  },  robin: {
+    id: "robin",
+    title: "Robin & Holly",
+    tagline: "A robin hops and tilts its head on a snowy branch as holly berries pop in.",
+    path: "/cards/robin",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #2c3b4a 0%, #18222d 60%, #0b1016 100%)",
+    envelope: { paper: "#f4efe6", liner: "#8e1f2b", ink: "#6e1620" },
+    Front: RobinFront,
+    Back: RobinBack,
+  },
+  candles: {
+    id: "candles",
+    title: "Candlelight",
+    tagline: "Three candles flicker on a pine garland, their warm glow breathing on the card.",
+    path: "/cards/candles",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #3a1218 0%, #1f080d 60%, #0d0306 100%)",
+    envelope: { paper: "#f6ecd8", liner: "#5a1420", ink: "#5a1420" },
+    Front: CandleFront,
+    Back: CandleBack,
+  },
+  reindeer: {
+    id: "reindeer",
+    title: "Reindeer Moon",
+    tagline: "Santa's sleigh and reindeer fly across a huge full moon above a sleeping forest.",
+    path: "/cards/reindeer",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #1a2b5c 0%, #0a1230 60%, #04071a 100%)",
+    envelope: { paper: "#eef1f9", liner: "#142456", ink: "#142456" },
+    Front: ReindeerFront,
+    Back: ReindeerBack,
+  },
+  bauble: {
+    id: "bauble",
+    title: "Glass Bauble",
+    tagline: "A red glass bauble swings on its ribbon as gold bands and snowflakes draw on.",
+    path: "/cards/bauble",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #23324f 0%, #101829 60%, #060912 100%)",
+    envelope: { paper: "#f5ede0", liner: "#a01b2a", ink: "#7a1420" },
+    Front: BaubleFront,
+    Back: BaubleBack,
+  },
+  aurora: {
+    id: "aurora",
+    title: "Northern Lights",
+    tagline: "Green and violet aurora ripple over snowy peaks and a glowing red cabin.",
+    path: "/cards/aurora",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #12324a 0%, #081a2c 60%, #030a14 100%)",
+    envelope: { paper: "#eef6f4", liner: "#0b1d36", ink: "#12304a" },
+    Front: AuroraFront,
+    Back: AuroraBack,
+  },
+  snowflakes: {
+    id: "snowflakes",
+    title: "Paper Snowflakes",
+    tagline: "Hand-cut paper snowflakes unfold and turn slowly on Scandinavian red.",
+    path: "/cards/snowflakes",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #4a1420 0%, #2a0a12 60%, #120408 100%)",
+    envelope: { paper: "#fbf3ea", liner: "#b01f2c", ink: "#b01f2c" },
+    Front: SnowflakeFront,
+    Back: SnowflakeBack,
   },
 };

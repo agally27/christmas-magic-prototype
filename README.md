@@ -16,6 +16,12 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | Gilded Wreath | `/cards/wreath` | Flat card: a gold wreath draws itself, berries glint, gold dust rises |
 | Starlit Pine | `/cards/pine` | Flat card: a snowy fir with chasing lights, a pulsing star, shooting stars and snow |
 | Winter Postcard | `/cards/postcard` | Flat card: red-ink village sketch on cream with smoking chimneys, a stamp and a postmark. The back is the writing side |
+| Robin & Holly | `/cards/robin` | Flat card: a robin on a snowy branch hops, tilts its head and blinks while holly berries pop in |
+| Candlelight | `/cards/candles` | Flat card: three church candles flicker on a pine garland with baubles; gold motes rise |
+| Reindeer Moon | `/cards/reindeer` | Flat card: Santa's sleigh and team fly across a full moon above a snowy forest |
+| Glass Bauble | `/cards/bauble` | Flat card: a red glass bauble swings on its ribbon as gold bands and snowflakes draw on |
+| Northern Lights | `/cards/aurora` | Flat card: green and violet aurora ripple over mountains and a red cabin with a smoking chimney |
+| Paper Snowflakes | `/cards/snowflakes` | Flat card: cut-paper snowflakes unfold, turn and drift on Scandinavian red |
 
 Cards glide in, tilt toward the pointer and turn over on a tap to show the message. The first tap starts the music.
 
