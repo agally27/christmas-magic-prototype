@@ -5,6 +5,7 @@ import { MusicEngine } from "@/audio/MusicEngine";
 import { TRACKS } from "@/audio/tracks";
 import type { TrackId } from "@/config/greeting";
 import { startRecording, type Recording } from "./recorder";
+import { NARRATOR, narrationScript, type NarrationInput } from "@/audio/narration";
 
 /**
  * Built-in soundtrack picker. Tapping a song chooses it and plays a preview;
@@ -117,16 +118,31 @@ function friendly(error: unknown) {
   return "The upload didn't work. Please check your connection and try again.";
 }
 
-/** Whether the server has storage set up; until it does, uploads are hidden. */
+/**
+ * Whether the server has storage set up (until it does, uploads are hidden)
+ * and whether it can read messages aloud.
+ */
 function useUploadsEnabled() {
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<{ enabled: boolean; narration: boolean } | null>(null);
   useEffect(() => {
     fetch("/api/upload")
       .then((r) => r.json())
-      .then((j: { enabled?: boolean }) => setEnabled(!!j.enabled))
-      .catch(() => setEnabled(false));
+      .then((j: { enabled?: boolean; narration?: boolean }) => setStatus({ enabled: !!j.enabled, narration: !!j.narration }))
+      .catch(() => setStatus({ enabled: false, narration: false }));
   }, []);
-  return enabled;
+  return status;
+}
+
+/** Asks the server to read the greeting aloud; returns the MP3's URL. */
+async function narrate(input: NarrationInput) {
+  const res = await fetch("/api/narrate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+  if (!res.ok || !json.url) throw new Error(json.error || "The narrator couldn't read that just now. Please try again.");
+  return json.url;
 }
 
 const pill =
@@ -138,37 +154,70 @@ export function CustomAudio({
   voice,
   song,
   songTitle,
+  greeting,
   onChange,
 }: {
   voice?: string;
   song?: string;
   songTitle?: string;
+  /** The words the narrator would read. */
+  greeting: NarrationInput;
   onChange: (patch: { voice?: string; song?: string; songTitle?: string }) => void;
 }) {
-  const enabled = useUploadsEnabled();
-  if (enabled === null) return null;
-  if (!enabled) {
+  const status = useUploadsEnabled();
+  if (status === null) return null;
+  if (!status.enabled) {
     return <p className="font-serif text-[15px] leading-snug text-gold-100/45 italic">Voice messages and your own songs are coming soon.</p>;
   }
   return (
     <div className="space-y-4">
-      <VoiceMessage value={voice} onChange={(v) => onChange({ voice: v })} />
+      <VoiceMessage value={voice} greeting={status.narration ? greeting : undefined} onChange={(v) => onChange({ voice: v })} />
       <OwnSong value={song} title={songTitle} onChange={(s, t) => onChange({ song: s, songTitle: t })} />
     </div>
   );
 }
 
-function VoiceMessage({ value, onChange }: { value?: string; onChange: (url: string | undefined) => void }) {
+function VoiceMessage({
+  value,
+  greeting,
+  onChange,
+}: {
+  value?: string;
+  /** Set when the server can read the message aloud. */
+  greeting?: NarrationInput;
+  onChange: (url: string | undefined) => void;
+}) {
   type State =
     | { step: "idle" }
     | { step: "recording"; started: number }
     | { step: "review"; blob: Blob; url: string }
-    | { step: "uploading"; percent: number };
+    | { step: "uploading"; percent: number }
+    | { step: "narrating" };
   const [state, setState] = useState<State>({ step: "idle" });
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [level, setLevel] = useState(0);
   const rec = useRef<Recording | null>(null);
+  // The words the current voice message was read from, if the narrator read it.
+  const [readFrom, setReadFrom] = useState<string | null>(null);
+  const script = greeting ? narrationScript(greeting) : null;
+  const narrated = !!value && readFrom !== null;
+  const stale = narrated && script !== readFrom;
+
+  const readAloud = async () => {
+    if (!greeting || !script) return;
+    setError(null);
+    setState({ step: "narrating" });
+    try {
+      const url = await narrate(greeting);
+      setReadFrom(script);
+      onChange(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setState({ step: "idle" });
+    }
+  };
 
   // Clock and level meter while recording; stop automatically at the limit.
   useEffect(() => {
@@ -219,6 +268,7 @@ function VoiceMessage({ value, onChange }: { value?: string; onChange: (url: str
     setState({ step: "uploading", percent: 0 });
     try {
       const url = await uploadAudio("voice", blob, "message.wav", (percent) => setState({ step: "uploading", percent }));
+      setReadFrom(null);
       onChange(url);
       setState({ step: "idle" });
     } catch (e) {
@@ -232,24 +282,58 @@ function VoiceMessage({ value, onChange }: { value?: string; onChange: (url: str
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
       <p className="font-serif text-[17px] text-gold-100">Voice message</p>
-      <p className="mt-0.5 font-sans text-[12px] leading-snug text-gold-100/50">Plays when they reach your message. Up to a minute.</p>
+      <p className="mt-0.5 font-sans text-[12px] leading-snug text-gold-100/50">
+        Plays when they reach your message. Record up to a minute{greeting ? `, or have ${NARRATOR.name} read your message aloud` : ""}.
+      </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {value && state.step === "idle" && (
           <>
-            <audio src={value} controls preload="none" className="h-9 w-full" />
+            {narrated && (
+              <p className="w-full font-serif text-[15px] text-gold-100/85 italic">
+                Read by {NARRATOR.name}
+                {stale && <span className="ml-1 font-sans text-[12px] text-[#ffd9a0] not-italic">· your words have changed since</span>}
+              </p>
+            )}
+            <audio key={value} src={value} controls preload="none" className="h-9 w-full" />
+            {greeting && (
+              <button type="button" className={stale ? pillGold : pillQuiet} onClick={readAloud}>
+                {narrated ? "Read again" : `${NARRATOR.name} reads it`}
+              </button>
+            )}
             <button type="button" className={pillQuiet} onClick={start}>
-              Re-record
+              {narrated ? "Record instead" : "Re-record"}
             </button>
-            <button type="button" className={pillQuiet} onClick={() => onChange(undefined)}>
+            <button
+              type="button"
+              className={pillQuiet}
+              onClick={() => {
+                setReadFrom(null);
+                onChange(undefined);
+              }}
+            >
               Remove
             </button>
           </>
         )}
         {!value && state.step === "idle" && (
-          <button type="button" className={pillGold} onClick={start}>
-            <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-[#ff5a64]" />
-            Record
-          </button>
+          <>
+            <button type="button" className={pillGold} onClick={start}>
+              <span aria-hidden className="h-2.5 w-2.5 rounded-full bg-[#ff5a64]" />
+              Record
+            </button>
+            {greeting && (
+              <button type="button" className={pillGold} onClick={readAloud}>
+                <span aria-hidden>✦</span>
+                Have {NARRATOR.name} read it
+              </button>
+            )}
+          </>
+        )}
+        {state.step === "narrating" && (
+          <p role="status" className="flex items-center gap-2 font-sans text-[13px] text-gold-100/80">
+            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-gold-300" />
+            {NARRATOR.name} is reading your message…
+          </p>
         )}
         {state.step === "recording" && (
           <>

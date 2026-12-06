@@ -160,7 +160,13 @@ export function Studio() {
                 <TrackPicker value={config.music} onChange={(music) => update({ music })} />
               </Field>
               <Field label="Your voice and songs (optional)" group>
-                <CustomAudio voice={config.voice} song={config.song} songTitle={config.songTitle} onChange={update} />
+                <CustomAudio
+                  voice={config.voice}
+                  song={config.song}
+                  songTitle={config.songTitle}
+                  greeting={{ recipientName: config.recipientName, senderName: config.senderName, message: config.message, subtitle: config.subtitle }}
+                  onChange={update}
+                />
               </Field>
               <button
                 type="button"

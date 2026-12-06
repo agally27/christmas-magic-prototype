@@ -11,9 +11,11 @@ const LIMITS: Record<string, number> = {
  * song straight to Vercel Blob. Only audio is accepted, size-capped, and each
  * file gets a random, unguessable name.
  */
-/** Lets the studio know whether uploads are available. */
+/** Lets the studio know whether uploads, and reading aloud, are available. */
 export async function GET() {
-  return Response.json({ enabled: !!process.env.BLOB_READ_WRITE_TOKEN });
+  const storage = !!process.env.BLOB_READ_WRITE_TOKEN;
+  const devLocal = process.env.NODE_ENV === "development" && process.env.NARRATION_DEV_LOCAL === "1";
+  return Response.json({ enabled: storage, narration: !!process.env.ELEVENLABS_API_KEY && (storage || devLocal) });
 }
 
 export async function POST(request: Request) {

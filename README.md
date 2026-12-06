@@ -172,6 +172,18 @@ In the studio the sender can record a **voice message** (up to a minute) and upl
 
 Anyone with a link can play its audio. Uploaded files are kept until deleted in the Vercel dashboard.
 
+### Read aloud by Lily
+
+Instead of recording, the sender can tap **Have Lily read it**: an ElevenLabs voice (Lily, warm and British) reads "Dear Kelly… *message* *subtitle*. With love, from *sender*." The MP3 is stored in Vercel Blob under `narration/` and plays exactly like a recorded voice message. If the sender edits their words afterwards, the studio says so and offers *Read again*.
+
+- `src/app/api/narrate/route.ts` calls ElevenLabs text to speech (`eleven_multilingual_v2`) and stores the result. The voice and the script are in `src/audio/narration.ts`.
+- The server builds the script from the names and message, capped at the studio's field limits, so the route can't be used to read arbitrary long text.
+- Each visitor can make 8 readings an hour. The count is kept in memory, so it is a speed bump rather than a wall: set a monthly credit limit on the ElevenLabs key as the real cap.
+
+**Setup:** in ElevenLabs, create an API key with only the *Text to Speech* permission and a credit limit. In Vercel, add it as the environment variable `ELEVENLABS_API_KEY` and redeploy. The button appears only when both this key and the Blob store are set up.
+
+For local testing without a Blob store, run the dev server with `NARRATION_DEV_LOCAL=1`: readings are saved under `public/dev-narration/` (ignored by git) instead.
+
 ## Sending a greeting
 
 A greeting is sent as a **link**. The whole greeting travels inside the link (`?g=`), so no database or account is needed. Every send option in the studio uses that same link.
