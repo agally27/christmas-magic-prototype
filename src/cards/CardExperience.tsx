@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MusicEngine } from "@/audio/MusicEngine";
 import { MusicPlayer } from "@/audio/MusicPlayer";
+import { VoiceButton } from "@/audio/VoiceButton";
 import type { GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
 import { CARDS, type CardId } from "./designs";
@@ -30,6 +31,8 @@ export default function CardExperience({ design: designId }: { design: CardId })
       if (cancelled) return;
       setConfig(c);
       music.trackId = c.music;
+      music.setCustomSong(c.song, c.songTitle);
+      music.setVoice(c.voice);
     });
     return () => {
       cancelled = true;
@@ -53,20 +56,30 @@ export default function CardExperience({ design: designId }: { design: CardId })
     return () => window.removeEventListener("pointermove", move);
   }, []);
 
+  // The voice message plays the first time the card is turned to the message.
+  const voicePlayed = useRef(false);
+
   const tap = useCallback(() => {
     if (!config) return;
     if (!started) {
       music.unlock();
+      music.primeVoice();
       void music.play(config.music);
       setStarted(true);
     }
+    if (!flipped && config.voice && !voicePlayed.current) {
+      voicePlayed.current = true;
+      // Let the card finish turning first.
+      setTimeout(() => music.playVoice(), 1300);
+    }
     setFlipped((f) => !f);
-  }, [config, started, music]);
+  }, [config, started, flipped, music]);
 
   const openEnvelope = useCallback(() => {
     if (!config) return;
     // This tap is the gesture that allows sound.
     music.unlock();
+    music.primeVoice();
     void music.play(config.music);
     setStarted(true);
     setEnvelope("opening");
@@ -129,6 +142,7 @@ export default function CardExperience({ design: designId }: { design: CardId })
           <p className="reveal font-sans text-[11px] tracking-[0.4em] text-gold-100/60 uppercase" style={{ animationDelay: "3.5s" }}>
             {!flipped && !started ? "Tap the card to open it" : flipped ? "Tap to turn it back over" : "Tap to read the message"}
           </p>
+          {config.voice && <VoiceButton engine={music} senderName={config.senderName} visible={voicePlayed.current || flipped} />}
         </div>
       )}
 

@@ -46,6 +46,29 @@ export interface GreetingConfig {
   globe?: GlobeSceneId;
   /** Optional captions for the cinematic chapters. Defaults are used when omitted. */
   narration?: Narration;
+  /** A recorded voice message, played when the greeting is revealed. */
+  voice?: string;
+  /** The sender's own song, played instead of the built-in music. */
+  song?: string;
+  /** What to call that song in the player. */
+  songTitle?: string;
+}
+
+/**
+ * Uploaded audio must live in our Vercel Blob store, so a link can't be made
+ * to play sound from anywhere else. In development, same-site paths are
+ * allowed too, for testing without a store.
+ */
+export function cleanAudioUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length > 400) return undefined;
+  if (process.env.NODE_ENV !== "production" && /^\/[a-z0-9/_.-]+$/i.test(value)) return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && /^[a-z0-9]+\.public\.blob\.vercel-storage\.com$/i.test(url.hostname)) return url.href;
+  } catch {
+    // Not a URL.
+  }
+  return undefined;
 }
 
 export const DEFAULT_NARRATION: Required<Narration> = {
@@ -106,6 +129,10 @@ export function normaliseGreeting(
     music,
     globe: GLOBE_SCENES.some((g) => g.id === raw.globe) ? (raw.globe as GlobeSceneId) : base.globe,
     narration,
+    // An empty string removes the audio; anything invalid keeps the base.
+    voice: raw.voice === "" ? undefined : cleanAudioUrl(raw.voice) ?? base.voice,
+    song: raw.song === "" ? undefined : cleanAudioUrl(raw.song) ?? base.song,
+    songTitle: cleanText(raw.songTitle, LIMITS.subtitle) ?? (raw.song === "" ? undefined : base.songTitle),
   };
 }
 

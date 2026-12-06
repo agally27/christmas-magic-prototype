@@ -42,8 +42,107 @@ export class MusicEngine {
   volume = 0.7;
   trackId: TrackId = "starlight-waltz";
 
+  /** The sender's own song, when they uploaded one. It replaces the built-in track. */
+  private custom: Track | null = null;
+
   get track(): Track {
-    return TRACKS[this.trackId];
+    return this.custom ?? TRACKS[this.trackId];
+  }
+
+  setCustomSong(src: string | undefined, title = "A song for you") {
+    const next: Track | null = src ? { kind: "file", title, src } : null;
+    if (next?.kind === "file" && this.custom?.kind === "file" && next.src === this.custom.src) return;
+    this.custom = next;
+    if (this.ctx && this.playing) {
+      this.load(this.trackId);
+      if (this.fileEl) void this.fileEl.play();
+    }
+    this.emit();
+  }
+
+  /* ---------------------------------------------------------------------- */
+  /*  Voice message                                                         */
+  /* ---------------------------------------------------------------------- */
+
+  private voiceEl: HTMLAudioElement | null = null;
+  private ducked = false;
+  voicePlaying = false;
+  voiceUrl: string | null = null;
+
+  setVoice(src: string | undefined) {
+    if ((src ?? null) === this.voiceUrl) return;
+    this.stopVoice();
+    this.voiceUrl = src ?? null;
+    this.voiceEl = null;
+    this.emit();
+  }
+
+  /**
+   * Call inside a tap. iPhones only let an <audio> element play later if it
+   * was first started from a gesture, so start it silently and stop it.
+   */
+  primeVoice() {
+    if (!this.voiceUrl) return;
+    const el = this.voiceElement();
+    el.muted = true;
+    void el
+      .play()
+      .then(() => {
+        if (!this.voicePlaying) {
+          el.pause();
+          el.currentTime = 0;
+        }
+        el.muted = false;
+      })
+      .catch(() => {
+        el.muted = false;
+      });
+  }
+
+  /** Plays the voice message, dipping the music underneath it. */
+  playVoice() {
+    if (!this.voiceUrl) return;
+    const el = this.voiceElement();
+    el.muted = false;
+    el.currentTime = 0;
+    this.voicePlaying = true;
+    this.duck(true);
+    void el.play().catch(() => {
+      this.voicePlaying = false;
+      this.duck(false);
+      this.emit();
+    });
+    this.emit();
+  }
+
+  stopVoice() {
+    if (!this.voiceEl || !this.voicePlaying) return;
+    this.voiceEl.pause();
+    this.voicePlaying = false;
+    this.duck(false);
+    this.emit();
+  }
+
+  private voiceElement() {
+    if (!this.voiceEl) {
+      // Played directly rather than through Web Audio: it works whatever the
+      // file host's CORS headers, and iPhones play it even on silent.
+      const el = new Audio(this.voiceUrl!);
+      el.preload = "auto";
+      el.setAttribute("playsinline", "");
+      el.addEventListener("ended", () => {
+        this.voicePlaying = false;
+        this.duck(false);
+        this.emit();
+      });
+      this.voiceEl = el;
+    }
+    return this.voiceEl;
+  }
+
+  private duck(on: boolean) {
+    this.ducked = on;
+    if (this.ctx && this.playing) this.fadeTo(this.volume, on ? 0.6 : 1.5);
   }
 
   subscribe = (fn: Listener) => {
@@ -237,6 +336,7 @@ export class MusicEngine {
   }
 
   dispose() {
+    this.voiceEl?.pause();
     if (this.timer) clearInterval(this.timer);
     this.fileEl?.pause();
     this.keepAlive?.pause();
@@ -250,9 +350,10 @@ export class MusicEngine {
     if (!this.ctx) return;
     const g = this.master.gain;
     const now = this.ctx.currentTime;
+    const target = value * 0.9 * (this.ducked ? 0.22 : 1);
     g.cancelScheduledValues(now);
     g.setValueAtTime(g.value, now);
-    g.linearRampToValueAtTime(value * 0.9, now + seconds);
+    g.linearRampToValueAtTime(target, now + seconds);
   }
 
   private load(trackId: TrackId) {
@@ -286,8 +387,23 @@ export class MusicEngine {
       const el = new Audio(track.src);
       el.loop = true;
       el.crossOrigin = "anonymous";
+      el.setAttribute("playsinline", "");
       ctx.createMediaElementSource(el).connect(this.bus);
       this.fileEl = el;
+      // If the host refuses cross-origin access, Web Audio would only get
+      // silence: fall back to playing the file directly.
+      el.addEventListener(
+        "error",
+        () => {
+          if (this.fileEl !== el) return;
+          const direct = new Audio(track.src);
+          direct.loop = true;
+          direct.setAttribute("playsinline", "");
+          this.fileEl = direct;
+          if (this.playing) void direct.play().catch(() => {});
+        },
+        { once: true },
+      );
     }
   }
 

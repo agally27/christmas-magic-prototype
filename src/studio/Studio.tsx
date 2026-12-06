@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CARDS, type CardDesign } from "@/cards/designs";
 import { SnowCanvas } from "@/cards/SnowCanvas";
 import { SendSheet } from "./SendSheet";
-import { TrackPicker } from "./SoundPicker";
+import { CustomAudio, TrackPicker } from "./SoundPicker";
 import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
 
@@ -156,8 +156,11 @@ export function Studio() {
               <Field label="Closing line (optional)">
                 <input className="studio-field" value={config.subtitle ?? ""} maxLength={120} onChange={(e) => update({ subtitle: e.target.value })} />
               </Field>
-              <Field label="Music">
+              <Field label="Music" group>
                 <TrackPicker value={config.music} onChange={(music) => update({ music })} />
+              </Field>
+              <Field label="Your voice and songs (optional)" group>
+                <CustomAudio voice={config.voice} song={config.song} songTitle={config.songTitle} onChange={update} />
               </Field>
               <button
                 type="button"
@@ -201,10 +204,20 @@ export function Studio() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children, group = false }: { label: string; children: React.ReactNode; group?: boolean }) {
+  const caption = <span className="mb-1.5 block font-sans text-[10px] tracking-[0.28em] text-gold-200/70 uppercase">{label}</span>;
+  // A <label> forwards clicks to its first control, so sets of buttons use a group instead.
+  if (group) {
+    return (
+      <div role="group" aria-label={label}>
+        {caption}
+        {children}
+      </div>
+    );
+  }
   return (
     <label className="block">
-      <span className="mb-1.5 block font-sans text-[10px] tracking-[0.28em] text-gold-200/70 uppercase">{label}</span>
+      {caption}
       {children}
     </label>
   );

@@ -150,11 +150,27 @@ How to drop them in:
 ## Audio
 
 - Audio is created only inside the *Open your gift* click (or a tap on play), so browser autoplay rules are always respected.
-- Two original compositions are performed live by a small Web Audio synth (`MusicEngine`): music-box melody from additive bell partials, a warm detuned pad through a slow filter, soft bass, occasional high "sleigh bell" twinkles, and a generated hall reverb.
-  - *Starlight Waltz*: 3/4 in D major.
-  - *Silent Snowfall*: a slow 4/4 lullaby in G.
+- Six songs are performed live by a small Web Audio synth (`MusicEngine`, scores in `src/audio/scores.ts`): music-box melody from additive bell partials, a warm detuned pad through a slow filter, soft bass, occasional high twinkles, and a generated hall reverb.
+  - *Starlight Waltz*: original, 3/4 in D major.
+  - *Silent Snowfall*: original, a slow 4/4 lullaby in G.
+  - *Jingle Bells*, *Deck the Halls*, *We Wish You a Merry Christmas*: public-domain carols in our own arrangements, with a "stride" accompaniment and shaken sleigh bells.
+  - *Silent Night*: public-domain carol on a soft synthesised flute, in 6/8.
   - Repeats lift the melody an octave and add a counter-line.
+- In the studio, tapping a song chooses it and plays a preview.
 - The player is a small frosted pill: play/pause, a live equaliser, the track title and a volume slider. The volume slider opens on hover, or on tap on mobile.
+
+## Voice messages and your own song
+
+In the studio the sender can record a **voice message** (up to a minute) and upload **their own song** (MP3, M4A or WAV, up to 20 MB).
+
+- The song replaces the built-in music. The voice message plays by itself when the greeting is revealed: at a world's finale, or when a card is turned to the message. The music dips under it, and a *Hear their message* button replays it.
+- Recordings are made as WAV (`src/studio/recorder.ts`), which plays on every browser, including older iPhones that can't play Chrome's WebM recordings.
+- Files go straight from the browser to **Vercel Blob**. `src/app/api/upload/route.ts` issues upload tokens and only allows audio, under `voice/` (8 MB) or `song/` (20 MB), with random file names.
+- The link carries only the file addresses. `cleanAudioUrl` in `src/config/greeting.ts` accepts only Vercel Blob addresses, so a link can't play audio from elsewhere.
+
+**Setup:** in the Vercel project, open *Storage → Create → Blob*, choose **public** access, and connect it to the project. That adds `BLOB_READ_WRITE_TOKEN`. Redeploy. Until then, the studio says voice messages and songs are "coming soon".
+
+Anyone with a link can play its audio. Uploaded files are kept until deleted in the Vercel dashboard.
 
 ## Sending a greeting
 
@@ -182,7 +198,7 @@ Things to know:
 
 ## Deliberately out of scope (for now)
 
-Authentication, payments, Supabase/storage, and SaaS administration, as requested. Natural next steps:
+Authentication, payments, gift cards, databases and SaaS administration. Vercel Blob is used only to store voice messages and songs. Natural next steps:
 
 1. Device testing on real phones and tuning of the low tier.
 2. Commissioned soundtrack and hero character assets (see above).

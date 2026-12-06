@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MusicEngine } from "@/audio/MusicEngine";
 import { AudioDebug } from "@/audio/AudioDebug";
 import { MusicPlayer } from "@/audio/MusicPlayer";
+import { VoiceButton } from "@/audio/VoiceButton";
 import { EXAMPLE_GREETING, type GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
 import { Timeline } from "@/engine";
 import { Editor } from "./Editor";
-import { Captions, GreetingReveal, IntroGate, Letterbox } from "./Overlays";
+import { Captions, GREETING_DELAY, GreetingReveal, IntroGate, Letterbox } from "./Overlays";
 import { useChapter } from "./useChapter";
 import { WORLDS, type WorldId } from "./worlds";
 
@@ -63,9 +64,16 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
     music.setTrack(config.music);
   }, [config.music, music]);
 
+  // The sender's own song and voice message, if they added them.
+  useEffect(() => {
+    music.setCustomSong(config.song, config.songTitle);
+    music.setVoice(config.voice);
+  }, [config.song, config.songTitle, config.voice, music]);
+
   const begin = useCallback(() => {
     // This runs inside the click: the only moment audio is allowed to start.
     music.unlock();
+    music.primeVoice();
     void music.play(config.music);
     timeline.start();
     setStarted(true);
@@ -83,11 +91,24 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
   const skip = useCallback(() => {
     if (!started) {
       music.unlock();
+      music.primeVoice();
       void music.play(config.music);
       setStarted(true);
     }
     timeline.skipToFinale();
   }, [timeline, started, music, config.music]);
+
+  // The voice message plays once, as the greeting is revealed.
+  const voicePlayed = useRef(false);
+  useEffect(() => {
+    if (chapter === "finale" && started && !voicePlayed.current && config.voice) {
+      voicePlayed.current = true;
+      // Start as "Dear …" appears.
+      const id = setTimeout(() => music.playVoice(), (GREETING_DELAY + 0.6) * 1000);
+      return () => clearTimeout(id);
+    }
+    if (chapter !== "finale" && chapter !== "epilogue") voicePlayed.current = false;
+  }, [chapter, started, config.voice, music]);
 
   const inJourney = started && chapter !== "finale" && chapter !== "epilogue" && chapter !== "prelude";
   const showGreeting = chapter === "finale" || chapter === "epilogue";
@@ -98,7 +119,11 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
 
       <Letterbox active={inJourney} />
       <Captions chapter={chapter} chapters={world.chapters} config={config} defaults={world.narration} />
-      <GreetingReveal config={config} visible={showGreeting} />
+      <GreetingReveal
+        config={config}
+        visible={showGreeting}
+        extra={config.voice ? <VoiceButton engine={music} senderName={config.senderName} visible /> : undefined}
+      />
 
       <IntroGate config={config} ready={worldReady && configLoaded} visible={!started} onBegin={begin} />
 

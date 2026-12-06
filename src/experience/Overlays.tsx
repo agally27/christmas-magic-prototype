@@ -114,10 +114,13 @@ export function Captions({
  * The personalised greeting. Landscape: a column on the left while the tree
  * stands to the right. Portrait: beneath the tree.
  */
-export function GreetingReveal({ config, visible }: { config: GreetingConfig; visible: boolean }) {
+/** Seconds into the finale before the greeting starts to appear. */
+export const GREETING_DELAY = 6.5;
+
+export function GreetingReveal({ config, visible, extra }: { config: GreetingConfig; visible: boolean; extra?: React.ReactNode }) {
   if (!visible) return null;
   const lines = config.message.split("\n");
-  const base = 6.5;
+  const base = GREETING_DELAY;
   return (
     <div
       className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center px-6 pb-[9vh] landscape:items-center landscape:justify-start landscape:pb-0 landscape:pl-[7vw] max-lg:landscape:pl-[5vw]"
@@ -160,6 +163,11 @@ export function GreetingReveal({ config, visible }: { config: GreetingConfig; vi
           >
             {config.subtitle}
           </p>
+        )}
+        {extra && (
+          <div className="reveal pointer-events-auto mt-6" style={{ animationDelay: `${base + 0.6}s` }}>
+            {extra}
+          </div>
         )}
       </div>
     </div>
