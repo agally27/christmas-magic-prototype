@@ -329,9 +329,25 @@ export class MusicEngine {
     score.bars.forEach((bar, bi) => {
       const start = bi * bpb;
       events.push({ beat: start, play: (t, spb) => this.pad(t, bar.chord, bpb * spb * 1.05, firstTime && bi < 2 ? 0.6 : 1) });
-      events.push({ beat: start, play: (t, spb) => this.bass(t, bar.bass, bpb * spb) });
+      if (score.accompaniment === "stride") {
+        // Root on the first beat, fifth halfway through.
+        const half = Math.floor(bpb / 2);
+        events.push({ beat: start, play: (t, spb) => this.bass(t, bar.bass, half * spb) });
+        events.push({ beat: start + half, play: (t, spb) => this.bass(t, bar.bass + 7, (bpb - half) * spb) });
+      } else {
+        events.push({ beat: start, play: (t, spb) => this.bass(t, bar.bass, bpb * spb) });
+      }
 
-      if (score.accompaniment === "waltz") {
+      if (score.accompaniment === "stride") {
+        // Bright chord stabs on the off beats.
+        const upper = bar.chord.slice(1).map((n) => n + 12);
+        for (let b = 1; b < bpb; b += 2) {
+          events.push({
+            beat: start + b,
+            play: (t) => upper.forEach((n, k) => this.bell(t + k * 0.008, n, 0.13, 0.7, -0.3 + k * 0.3)),
+          });
+        }
+      } else if (score.accompaniment === "waltz") {
         const upper = bar.chord.slice(1).map((n) => n + 12);
         for (let b = 1; b < bpb; b++) {
           events.push({
@@ -347,14 +363,31 @@ export class MusicEngine {
         });
       }
 
+      if (score.jingle) {
+        const step = score.jingle === "halves" ? 0.5 : 1;
+        for (let b = 0; b < bpb; b += step) {
+          const accent = b % 1 === 0 && b % 2 === 1 ? 1 : b % 1 === 0 ? 0.7 : 0.45;
+          // Sleigh bells come in on the first repeat of the intro, then stay.
+          if (firstTime && bi < 2) continue;
+          events.push({ beat: start + b, play: (t) => this.jingle(t, accent) });
+        }
+      }
+
+      const flute = score.lead === "flute";
       let beat = start;
       for (const [note, dur] of bar.melody) {
         if (note !== null) {
-          const n = note + lift;
+          // The flute stays in its sweet range; the music box lifts on repeats.
+          const n = flute ? note + 12 : note + lift;
           const vel = lift ? 0.3 : 0.42;
-          events.push({ beat, play: (t, spb) => this.bell(t, n, vel, Math.max(1.4, dur * spb * 1.6), 0.05) });
+          if (flute) {
+            events.push({ beat, play: (t, spb) => this.flute(t, n, dur * spb, lift ? 0.8 : 1) });
+            if (lift) events.push({ beat, play: (t, spb) => this.bell(t, note + 24, 0.08, Math.max(1.2, dur * spb), 0.2) });
+          } else {
+            events.push({ beat, play: (t, spb) => this.bell(t, n, vel, Math.max(1.4, dur * spb * 1.6), 0.05) });
+          }
           // On repeats, a soft lower third doubles the tune.
-          if (lift && this.rand() > 0.35) {
+          if (lift && !flute && this.rand() > 0.35) {
             events.push({ beat, play: (t, spb) => this.bell(t, note - 3, 0.13, Math.max(1.2, dur * spb * 1.2), -0.15) });
           }
         }
@@ -405,6 +438,117 @@ export class MusicEngine {
       osc.stop(end + 0.05);
     }
     setTimeout(() => panner.disconnect(), (time - ctx.currentTime + length + 0.5) * 1000);
+  }
+
+  private noise: AudioBuffer | null = null;
+
+  /** Shared white noise for bells and breath, made on first use. */
+  private whiteNoise() {
+    if (!this.noise) {
+      const ctx = this.ctx!;
+      const len = Math.floor(ctx.sampleRate * 0.4);
+      this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = this.noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return this.noise;
+  }
+
+  /** One shake of sleigh bells: bright filtered noise plus a couple of tiny chimes. */
+  private jingle(time: number, accent: number) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.whiteNoise();
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 6500;
+    const peak = ctx.createBiquadFilter();
+    peak.type = "peaking";
+    peak.frequency.value = 9500;
+    peak.gain.value = 8;
+    const g = ctx.createGain();
+    const level = 0.11 * accent;
+    // A shake is a quick flurry of tiny hits, not a single click.
+    g.gain.setValueAtTime(0, time);
+    g.gain.linearRampToValueAtTime(level, time + 0.006);
+    g.gain.exponentialRampToValueAtTime(level * 0.35, time + 0.05);
+    g.gain.linearRampToValueAtTime(level * 0.6, time + 0.07);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.26);
+    const pan = ctx.createStereoPanner();
+    pan.pan.value = 0.35;
+    src.connect(hp).connect(peak).connect(g).connect(pan).connect(this.bus!);
+    src.start(time, Math.random() * 0.1);
+    src.stop(time + 0.3);
+    for (const f of [5200, 6900]) {
+      const o = ctx.createOscillator();
+      o.frequency.value = f * (1 + (Math.random() - 0.5) * 0.02);
+      const og = ctx.createGain();
+      og.gain.setValueAtTime(0, time);
+      og.gain.linearRampToValueAtTime(0.012 * accent, time + 0.003);
+      og.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
+      o.connect(og).connect(pan);
+      o.start(time);
+      o.stop(time + 0.2);
+    }
+  }
+
+  /** A soft flute: sine and a touch of triangle, a breathy onset and gentle vibrato. */
+  private flute(time: number, midi: number, length: number, level = 1) {
+    const ctx = this.ctx!;
+    const f = midiToHz(midi);
+    const end = time + Math.max(0.25, length * 0.96);
+    const g = ctx.createGain();
+    const peak = 0.11 * level;
+    g.gain.setValueAtTime(0, time);
+    g.gain.linearRampToValueAtTime(peak, time + 0.09);
+    g.gain.setValueAtTime(peak, Math.max(time + 0.1, end - 0.15));
+    g.gain.linearRampToValueAtTime(0, end + 0.2);
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2600;
+    g.connect(lp).connect(this.bus!);
+
+    // Vibrato eases in after the note starts, as a player would.
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 5.2;
+    const depth = ctx.createGain();
+    depth.gain.setValueAtTime(0, time);
+    depth.gain.linearRampToValueAtTime(f * 0.006, time + Math.min(0.6, length * 0.5));
+    vib.connect(depth);
+
+    const a = ctx.createOscillator();
+    a.type = "sine";
+    a.frequency.value = f;
+    const b = ctx.createOscillator();
+    b.type = "triangle";
+    b.frequency.value = f * 2;
+    const bg = ctx.createGain();
+    bg.gain.value = 0.12;
+    depth.connect(a.frequency);
+    depth.connect(b.frequency);
+    a.connect(g);
+    b.connect(bg).connect(g);
+
+    // Breath at the start of the note.
+    {
+      const n = ctx.createBufferSource();
+      n.buffer = this.whiteNoise();
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = f * 2;
+      bp.Q.value = 1.2;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0, time);
+      ng.gain.linearRampToValueAtTime(0.05 * level, time + 0.03);
+      ng.gain.exponentialRampToValueAtTime(0.0001, time + 0.25);
+      n.connect(bp).connect(ng).connect(g);
+      n.start(time);
+      n.stop(time + 0.3);
+    }
+    for (const o of [a, b, vib]) {
+      o.start(time);
+      o.stop(end + 0.3);
+    }
   }
 
   private pad(time: number, notes: number[], length: number, level = 1) {

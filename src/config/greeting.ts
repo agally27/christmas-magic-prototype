@@ -6,7 +6,14 @@
  * future SaaS platform this is what a database row / API response produces.
  */
 
-export type TrackId = "starlight-waltz" | "silent-snowfall" | "none";
+export type TrackId =
+  | "starlight-waltz"
+  | "silent-snowfall"
+  | "jingle-bells"
+  | "deck-the-halls"
+  | "we-wish-you"
+  | "silent-night"
+  | "none";
 
 /** What sits inside the snow globe (only the Snow Globe world uses it). */
 export type GlobeSceneId = "village" | "snowman" | "reindeer" | "gingerbread" | "tree";
@@ -56,7 +63,7 @@ export const EXAMPLE_GREETING: GreetingConfig = {
   music: "starlight-waltz",
 };
 
-const TRACK_IDS: TrackId[] = ["starlight-waltz", "silent-snowfall", "none"];
+const TRACK_IDS: TrackId[] = ["starlight-waltz", "silent-snowfall", "jingle-bells", "deck-the-halls", "we-wish-you", "silent-night", "none"];
 
 const LIMITS = { name: 60, message: 400, subtitle: 120, narration: 120 } as const;
 

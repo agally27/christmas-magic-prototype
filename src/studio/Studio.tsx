@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { TRACKS } from "@/audio/tracks";
 import { CARDS, type CardDesign } from "@/cards/designs";
 import { SnowCanvas } from "@/cards/SnowCanvas";
 import { SendSheet } from "./SendSheet";
-import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig, type TrackId } from "@/config/greeting";
+import { TrackPicker } from "./SoundPicker";
+import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
 
 const STORAGE_KEY = "christmas-magic:studio";
@@ -157,21 +157,7 @@ export function Studio() {
                 <input className="studio-field" value={config.subtitle ?? ""} maxLength={120} onChange={(e) => update({ subtitle: e.target.value })} />
               </Field>
               <Field label="Music">
-                <div className="grid grid-cols-3 gap-2">
-                  {(Object.keys(TRACKS) as TrackId[]).map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => update({ music: id })}
-                      aria-pressed={config.music === id}
-                      className={`rounded-xl border px-2 py-2.5 font-serif text-[15px] leading-tight italic transition ${
-                        config.music === id ? "border-gold-300/70 bg-gold-200/15 text-gold-100" : "border-white/10 text-gold-100/60 hover:border-white/25"
-                      }`}
-                    >
-                      {TRACKS[id].title}
-                    </button>
-                  ))}
-                </div>
+                <TrackPicker value={config.music} onChange={(music) => update({ music })} />
               </Field>
               <button
                 type="button"
