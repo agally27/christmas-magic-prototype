@@ -1,4 +1,5 @@
 import { put } from "@vercel/blob";
+import { storageMode } from "@/lib/storage";
 import { NARRATOR, narrationScript } from "@/audio/narration";
 
 // Reading a long message aloud takes a few seconds.
@@ -37,7 +38,7 @@ function text(value: unknown, max: number) {
 export async function POST(request: Request) {
   const key = process.env.ELEVENLABS_API_KEY;
   const local = process.env.NODE_ENV === "development" && process.env.NARRATION_DEV_LOCAL === "1";
-  if (!key || (!process.env.BLOB_READ_WRITE_TOKEN && !local)) {
+  if (!key || (!storageMode() && !local)) {
     return Response.json({ error: "Reading messages aloud isn't switched on yet." }, { status: 503 });
   }
 

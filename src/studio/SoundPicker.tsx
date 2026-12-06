@@ -94,11 +94,16 @@ const MAX_SONG_MB = 20;
 
 type Progress = (percent: number) => void;
 
+/** Which kind of Blob store the server reported, so uploads use the matching method. */
+let storageModeSeen: "token" | "oidc" | null = null;
+
 /** Uploads to Vercel Blob through /api/upload and returns the public URL. */
 async function uploadAudio(folder: "voice" | "song", file: Blob, filename: string, onProgress: Progress) {
-  const { upload } = await import("@vercel/blob/client");
+  const { upload, uploadPresigned } = await import("@vercel/blob/client");
   const safe = filename.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "").slice(-60) || "audio";
-  const result = await upload(`${folder}/${safe}`, file, {
+  // Newer stores sign in with OIDC and hand out presigned upload URLs.
+  const send = storageModeSeen === "oidc" ? uploadPresigned : upload;
+  const result = await send(`${folder}/${safe}`, file, {
     access: "public",
     handleUploadUrl: "/api/upload",
     contentType: file.type || guessType(filename),
@@ -129,9 +134,10 @@ function useUploadsEnabled() {
   useEffect(() => {
     fetch("/api/upload")
       .then((r) => r.json())
-      .then((j: { enabled?: boolean; narration?: boolean; songs?: boolean }) =>
-        setStatus({ enabled: !!j.enabled, narration: !!j.narration, songs: !!j.songs }),
-      )
+      .then((j: { enabled?: boolean; mode?: "token" | "oidc" | null; narration?: boolean; songs?: boolean }) => {
+        storageModeSeen = j.mode ?? null;
+        setStatus({ enabled: !!j.enabled, narration: !!j.narration, songs: !!j.songs });
+      })
       .catch(() => setStatus({ enabled: false, narration: false, songs: false }));
   }, []);
   return status;

@@ -168,7 +168,7 @@ In the studio the sender can record a **voice message** (up to a minute) and upl
 - Files go straight from the browser to **Vercel Blob**. `src/app/api/upload/route.ts` issues upload tokens and only allows audio, under `voice/` (8 MB) or `song/` (20 MB), with random file names.
 - The link carries only the file addresses. `cleanAudioUrl` in `src/config/greeting.ts` accepts only Vercel Blob addresses, so a link can't play audio from elsewhere.
 
-**Setup:** in the Vercel project, open *Storage → Create → Blob*, choose **public** access, and connect it to the project. That adds `BLOB_READ_WRITE_TOKEN`. Redeploy. Until then, the studio says voice messages and songs are "coming soon".
+**Setup:** in the Vercel project, open *Storage → Create → Blob*, choose **public** access, and connect it to the project. Older stores add `BLOB_READ_WRITE_TOKEN`; newer ones add `BLOB_STORE_ID` and sign in with the deployment's own identity (OIDC), and uploads then use presigned URLs. Both work (`src/lib/storage.ts`). Redeploy. Until then, the studio says voice messages and songs are "coming soon".
 
 Anyone with a link can play its audio. Uploaded files are kept until deleted in the Vercel dashboard.
 
