@@ -184,6 +184,17 @@ Instead of recording, the sender can tap **Have Lily read it**: an ElevenLabs vo
 
 For local testing without a Blob store, run the dev server with `NARRATION_DEV_LOCAL=1`: readings are saved under `public/dev-narration/` (ignored by git) instead.
 
+### A song written for them
+
+In the song box the sender can tap **Write a song**, pick the scene that inspires it and a style (*Magical*, *Jolly* or *Cosy*), and ElevenLabs Music writes and sings a song with the recipient's name in it. It plays instead of the built-in music, just like an uploaded song, titled "Kelly's Christmas Song".
+
+- Each scene has its own lyric in `src/audio/songbook.ts`: an intro, verse, chorus and outro about what happens on screen (skaters on the lake, the palace lighting up to its spires, the robin singing).
+- For the 3D worlds the four parts are timed to the four chapters, so the song is the length of the animation and the name is sung as the greeting appears. Cards have no fixed timeline and share a 47-second shape.
+- `src/app/api/compose/route.ts` sends the composition plan (`music_v2_5`), and stores the MP3 in Vercel Blob under `song/`. A name is cleaned to letters, spaces, hyphens and apostrophes before it goes in the lyrics.
+- Songs cost much more than readings: each visitor can write 3 an hour, and each server instance 60 an hour. Both counts are kept in memory, so put a credit limit on the key.
+
+**Setup:** the same `ELEVENLABS_API_KEY`, which also needs the *Music* permission. Check that your ElevenLabs plan allows commercial use of generated music before selling songs.
+
 ## Sending a greeting
 
 A greeting is sent as a **link**. The whole greeting travels inside the link (`?g=`), so no database or account is needed. Every send option in the studio uses that same link.

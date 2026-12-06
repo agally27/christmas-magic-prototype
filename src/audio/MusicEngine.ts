@@ -371,8 +371,15 @@ export class MusicEngine {
     this.fileEl = null;
 
     this.bus = ctx.createGain();
-    this.bus.connect(this.input);
     const track = this.track;
+    if (track.kind === "file") {
+      // Finished recordings skip the carols' reverb, and are mastered much
+      // louder than the built-in scores, so they are turned down to match.
+      this.bus.gain.value = 0.5;
+      this.bus.connect(this.master);
+    } else {
+      this.bus.connect(this.input);
+    }
 
     if (track.kind === "procedural") {
       this.score = track.score;

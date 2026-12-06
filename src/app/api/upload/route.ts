@@ -15,7 +15,8 @@ const LIMITS: Record<string, number> = {
 export async function GET() {
   const storage = !!process.env.BLOB_READ_WRITE_TOKEN;
   const devLocal = process.env.NODE_ENV === "development" && process.env.NARRATION_DEV_LOCAL === "1";
-  return Response.json({ enabled: storage, narration: !!process.env.ELEVENLABS_API_KEY && (storage || devLocal) });
+  const voice = !!process.env.ELEVENLABS_API_KEY && (storage || devLocal);
+  return Response.json({ enabled: storage, narration: voice, songs: voice });
 }
 
 export async function POST(request: Request) {

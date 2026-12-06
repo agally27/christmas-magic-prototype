@@ -1,0 +1,192 @@
+import type { FormatId } from "@/config/formats";
+
+/**
+ * Personalised songs, written with ElevenLabs Music. Each scene has its own
+ * four-part lyric, inspired by what happens on screen. For the 3D worlds the
+ * parts are timed to the chapters, so the chorus lands as the camera reaches
+ * the big moment and the recipient's name is sung as the greeting appears.
+ * Cards have no fixed timeline, so they share one ~47-second shape.
+ *
+ * {N} is replaced with the recipient's name.
+ */
+
+export type SongStyle = "magical" | "jolly" | "cosy";
+
+export const SONG_STYLES: Record<SongStyle, { label: string; hint: string; styles: string[] }> = {
+  magical: {
+    label: "Magical",
+    hint: "Orchestra, music box and a warm voice",
+    styles: ["christmas", "magical", "cinematic orchestral", "celesta", "music box", "warm female vocal", "sleigh bells"],
+  },
+  jolly: {
+    label: "Jolly",
+    hint: "Swinging big band and jingle bells",
+    styles: ["christmas", "swing", "big band", "brass", "jingle bells", "upbeat", "warm male crooner vocal"],
+  },
+  cosy: {
+    label: "Cosy",
+    hint: "Acoustic guitar, piano and a gentle duet",
+    styles: ["christmas", "acoustic", "acoustic guitar", "soft piano", "gentle male and female duet", "warm", "folk"],
+  },
+};
+
+/** Seconds for intro, verse, chorus and outro. */
+type Timing = [number, number, number, number];
+interface SceneSong {
+  timing: Timing;
+  intro: string;
+  verse: string;
+  chorus: string;
+  outro: string;
+}
+
+// Worlds: from the chapter spans in src/engine (opening, discovery, exploration, finale).
+const WORLD_12 = [12, 12, 14, 10] satisfies Timing;
+const CARD = [10, 13, 14, 10] satisfies Timing;
+
+export const SONGBOOK: Record<FormatId, SceneSong> = {
+  village: {
+    timing: [13, 13, 16, 10],
+    intro: "Somewhere beneath a winter sky,\nthe snow comes drifting down",
+    verse: "A little village wakes in gold,\nlights on every window glow,\nthe market hums, the great tree shines,\nit's Christmas in the snow",
+    chorus: "Skating on the frozen lake,\nlaughter ringing through the night,\n{N}, {N}, this is for you,\nMerry Christmas, shining bright",
+    outro: "Lanterns rising, make a wish,\nMerry Christmas, {N}",
+  },
+  lanterns: {
+    timing: WORLD_12,
+    intro: "On the clearest night of all,\nthe northern lights begin to glow",
+    verse: "Everybody gathers round,\na paper lantern in each hand,\nwhisper every wish you hold,\nand light it up across the land",
+    chorus: "Let a thousand lanterns fly,\ndancing up to meet the stars,\n{N}, {N}, this one's for you,\nChristmas lights wherever you are",
+    outro: "Every wish is floating high,\nMerry Christmas, {N}",
+  },
+  "snow-globe": {
+    timing: [12, 12, 12, 10],
+    intro: "By candlelight upon the shelf,\na tiny world is waiting",
+    verse: "A little village under glass\nis dreaming of the snow,\ngive it a shake and watch it fall,\nso soft and sweet and slow",
+    chorus: "Every shake a little magic,\nsnowflakes swirling all around,\n{N}, {N}, this is for you,\nChristmas in a snowy town",
+    outro: "Hold this moment, keep it close,\nMerry Christmas, {N}",
+  },
+  "ice-palace": {
+    timing: WORLD_12,
+    intro: "At the end of a snowy avenue,\nwhere the silver fir trees grow",
+    verse: "A palace made of ice and light\nis waking one by one,\nevery window catching fire\nlike the rising of the sun",
+    chorus: "Up and up the lights are climbing,\nevery spire glittering bright,\n{N}, {N}, this is for you,\na palace shining in the night",
+    outro: "Crystal bells and frosty stars,\nMerry Christmas, {N}",
+  },
+  forest: {
+    timing: WORLD_12,
+    intro: "As the sun sets on the forest\nand the snow lies soft and deep",
+    verse: "Little trees light up the way,\nglowing softly, one by one,\nfollow where the fireflies go,\nChristmas magic has begun",
+    chorus: "Fireflies dancing in the dark,\nleading to the great tree's glow,\n{N}, {N}, this is for you,\nMerry Christmas in the snow",
+    outro: "Golden lights among the pines,\nMerry Christmas, {N}",
+  },
+  cabin: {
+    timing: WORLD_12,
+    intro: "Deep within the snowy woods,\nwhere the winter wind blows low",
+    verse: "A little cabin, warm and bright,\nwith icicle lights aglow,\nsmoke is curling from the chimney,\nthere's a fire burning slow",
+    chorus: "There's always a light on for you,\nand the door is open wide,\n{N}, {N}, come on home,\nit's warm and cosy inside",
+    outro: "Cocoa by the fireside,\nMerry Christmas, {N}",
+  },
+  gift: {
+    timing: WORLD_12,
+    intro: "Waiting in the falling snow,\ntied up with a ribbon bow",
+    verse: "Something wrapped with all our love\nis wiggling, can you see?\nThe ribbon starts to come undone,\nwhat could the present be?",
+    chorus: "Open up and let it shine,\na fountain of gold so bright,\n{N}, {N}, this is for you,\nwrapped with love this Christmas night",
+    outro: "The greatest gift is being loved,\nMerry Christmas, {N}",
+  },
+  wreath: {
+    timing: CARD,
+    intro: "Ribbons red and ribbons gold,\na wreath upon the door",
+    verse: "Holly berries, evergreen,\na bow tied up with care,\ncandles flicker in the hall,\nthere's Christmas in the air",
+    chorus: "Hang the wreath and ring the bells,\ngather everyone you love,\n{N}, {N}, this is for you,\ngolden stars shine up above",
+    outro: "Gilded wishes, all for you,\nMerry Christmas, {N}",
+  },
+  pine: {
+    timing: CARD,
+    intro: "Underneath the starry sky,\na lonely pine stands tall",
+    verse: "Snow upon its branches lies,\na star upon the top,\ntwinkling in the winter night,\nwe wish it wouldn't stop",
+    chorus: "Shine, shine, starlit pine,\nlight the way for everyone,\n{N}, {N}, this is for you,\nChristmas time has just begun",
+    outro: "Starlight, star bright,\nMerry Christmas, {N}",
+  },
+  postcard: {
+    timing: CARD,
+    intro: "Greetings from a winter town,\nwhere the snow is falling down",
+    verse: "Rooftops white and windows bright,\na postcard sent with love,\nsleigh bells jingle down the lane\nwith snowflakes from above",
+    chorus: "Wish you were here this Christmas,\n{N}, {N}, this is for you,\nsending love across the miles,\nMerry Christmas, through and through",
+    outro: "Signed and sealed with love,\nMerry Christmas, {N}",
+  },
+  robin: {
+    timing: CARD,
+    intro: "Little robin, red and round,\nhopping on the snowy ground",
+    verse: "Holly leaves and berries bright,\nhe sings his winter song,\na tilted head, a fluffy chest,\nhe's whistling along",
+    chorus: "Sing it, robin, sing it loud,\nspread the Christmas cheer,\n{N}, {N}, this is for you,\nthe merriest time of year",
+    outro: "A little bird told me so,\nMerry Christmas, {N}",
+  },
+  candles: {
+    timing: CARD,
+    intro: "One by one the candles glow,\na soft and golden light",
+    verse: "Flickering on the windowsill,\nthe night is calm and still,\nwarm and gentle, burning bright\nwith peace and with goodwill",
+    chorus: "Candlelight, candlelight,\nglowing just for you,\n{N}, {N}, Merry Christmas,\nmay your every wish come true",
+    outro: "Hold the light and make a wish,\nMerry Christmas, {N}",
+  },
+  reindeer: {
+    timing: CARD,
+    intro: "On Christmas Eve beneath the moon,\nthe sleigh is on its way",
+    verse: "Reindeer leaping through the sky\nacross the silver light,\nsparkles trailing far behind,\nthey're flying through the night",
+    chorus: "Up, up, over the rooftops,\ndashing through the starry blue,\n{N}, {N}, look up high,\nSanta's coming just for you",
+    outro: "Sleepy village, snowy hills,\nMerry Christmas, {N}",
+  },
+  bauble: {
+    timing: CARD,
+    intro: "Hanging on the Christmas tree,\na bauble made of glass",
+    verse: "Swinging gently, shining bright,\nreflecting every light,\ninside it there's a snowy world\nthat sparkles through the night",
+    chorus: "Spin, spin, little bauble,\ncatch the twinkle and the glow,\n{N}, {N}, this is for you,\na little world of shining snow",
+    outro: "Tied up with a ribbon bow,\nMerry Christmas, {N}",
+  },
+  aurora: {
+    timing: CARD,
+    intro: "Ribbons green across the sky,\nthe northern lights are here",
+    verse: "Dancing over snowy peaks\nin violet and green,\na little cabin glowing red,\nthe brightest sky I've seen",
+    chorus: "Northern lights are shining,\npainting colours just for you,\n{N}, {N}, Merry Christmas,\nunder skies of green and blue",
+    outro: "Wrap up warm and watch the sky,\nMerry Christmas, {N}",
+  },
+  snowflakes: {
+    timing: CARD,
+    intro: "Paper snowflakes, cut by hand,\nare twirling in the air",
+    verse: "No two the same, and just like you,\nthey spin and drift and play,\nfolded, cut and opened wide\nto make a winter's day",
+    chorus: "Snowflakes, snowflakes, falling down,\nevery one is one of a kind,\n{N}, {N}, this is for you,\nthe loveliest you'll find",
+    outro: "God Jul and Merry Christmas,\nMerry Christmas, {N}",
+  },
+};
+
+/** Keeps a name singable and safe to put in lyrics. */
+export function singableName(name: string) {
+  return name
+    .replace(/[^\p{L}\p{M}' -]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 30);
+}
+
+/** The ElevenLabs composition plan for a scene, style and name. */
+export function compositionPlan(format: FormatId, style: SongStyle, name: string) {
+  const song = SONGBOOK[format];
+  const base = SONG_STYLES[style].styles;
+  const lyric = (s: string) => s.replace(/\{N\}/g, name);
+  const avoid = ["dark", "sad", "aggressive", "rap", "heavy metal", "distorted"];
+  const sections = [
+    { tag: "Intro", text: lyric(song.intro), styles: [...base, "soft", "sparse", "gentle start"], avoid: [...avoid, "loud drums"] },
+    { tag: "Verse", text: lyric(song.verse), styles: ["building", "warm", ...base.slice(0, 3)], avoid },
+    { tag: "Chorus", text: lyric(song.chorus), styles: ["joyful", "full", "catchy", "uplifting", ...base.slice(0, 3)], avoid },
+    { tag: "Outro", text: lyric(song.outro), styles: ["tender", "slowing down", "gentle resolution", "final soft chime"], avoid: [...avoid, "abrupt ending"] },
+  ];
+  return {
+    chunks: sections.map((s, i) => ({
+      text: `[${s.tag}]\n${s.text}`,
+      duration_ms: song.timing[i] * 1000,
+      positive_styles: s.styles,
+      negative_styles: s.avoid,
+      context_adherence: "high",
+    })),
+  };
+}

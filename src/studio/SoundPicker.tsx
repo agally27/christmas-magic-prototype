@@ -6,6 +6,8 @@ import { TRACKS } from "@/audio/tracks";
 import type { TrackId } from "@/config/greeting";
 import { startRecording, type Recording } from "./recorder";
 import { NARRATOR, narrationScript, type NarrationInput } from "@/audio/narration";
+import { SONG_STYLES, type SongStyle } from "@/audio/songbook";
+import { FORMATS, type FormatId } from "@/config/formats";
 
 /**
  * Built-in soundtrack picker. Tapping a song chooses it and plays a preview;
@@ -123,12 +125,14 @@ function friendly(error: unknown) {
  * and whether it can read messages aloud.
  */
 function useUploadsEnabled() {
-  const [status, setStatus] = useState<{ enabled: boolean; narration: boolean } | null>(null);
+  const [status, setStatus] = useState<{ enabled: boolean; narration: boolean; songs: boolean } | null>(null);
   useEffect(() => {
     fetch("/api/upload")
       .then((r) => r.json())
-      .then((j: { enabled?: boolean; narration?: boolean }) => setStatus({ enabled: !!j.enabled, narration: !!j.narration }))
-      .catch(() => setStatus({ enabled: false, narration: false }));
+      .then((j: { enabled?: boolean; narration?: boolean; songs?: boolean }) =>
+        setStatus({ enabled: !!j.enabled, narration: !!j.narration, songs: !!j.songs }),
+      )
+      .catch(() => setStatus({ enabled: false, narration: false, songs: false }));
   }, []);
   return status;
 }
@@ -143,6 +147,18 @@ async function narrate(input: NarrationInput) {
   const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!res.ok || !json.url) throw new Error(json.error || "The narrator couldn't read that just now. Please try again.");
   return json.url;
+}
+
+/** Asks the server to write a song for the recipient; returns its URL and title. */
+async function writeSong(input: { format: FormatId; style: SongStyle; recipientName: string }) {
+  const res = await fetch("/api/compose", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const json = (await res.json().catch(() => ({}))) as { url?: string; title?: string; error?: string };
+  if (!res.ok || !json.url) throw new Error(json.error || "The song couldn't be written just now. Please try again.");
+  return { url: json.url, title: json.title || "A song for you" };
 }
 
 const pill =
@@ -172,7 +188,12 @@ export function CustomAudio({
   return (
     <div className="space-y-4">
       <VoiceMessage value={voice} greeting={status.narration ? greeting : undefined} onChange={(v) => onChange({ voice: v })} />
-      <OwnSong value={song} title={songTitle} onChange={(s, t) => onChange({ song: s, songTitle: t })} />
+      <OwnSong
+        value={song}
+        title={songTitle}
+        recipientName={status.songs ? greeting.recipientName : undefined}
+        onChange={(s, t) => onChange({ song: s, songTitle: t })}
+      />
     </div>
   );
 }
@@ -371,10 +392,46 @@ function VoiceMessage({
   );
 }
 
-function OwnSong({ value, title, onChange }: { value?: string; title?: string; onChange: (url: string | undefined, title?: string) => void }) {
+/** Scenes to write a song for. */
+const SONG_SCENES = (Object.keys(FORMATS) as FormatId[]).map((id) => ({ id, title: FORMATS[id].title, kind: FORMATS[id].kind }));
+
+function OwnSong({
+  value,
+  title,
+  recipientName,
+  onChange,
+}: {
+  value?: string;
+  title?: string;
+  /** Set when the server can write songs. */
+  recipientName?: string;
+  onChange: (url: string | undefined, title?: string) => void;
+}) {
   const [percent, setPercent] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [writing, setWriting] = useState(false);
+  const [composer, setComposer] = useState(false);
+  const [scene, setScene] = useState<FormatId>("village");
+  const [style, setStyle] = useState<SongStyle>("magical");
+  // Which scene the current song was written for, if it was written here.
+  const [writtenFor, setWrittenFor] = useState<FormatId | null>(null);
+  const name = recipientName?.trim() || "them";
+
+  const write = async () => {
+    setError(null);
+    setWriting(true);
+    try {
+      const song = await writeSong({ format: scene, style, recipientName: recipientName ?? "" });
+      setWrittenFor(scene);
+      setComposer(false);
+      onChange(song.url, song.title);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setWriting(false);
+    }
+  };
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return;
@@ -388,8 +445,10 @@ function OwnSong({ value, title, onChange }: { value?: string; title?: string; o
       return;
     }
     setPercent(0);
+    setComposer(false);
     try {
       const url = await uploadAudio("song", file, file.name, setPercent);
+      setWrittenFor(null);
       const name = file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 80);
       onChange(url, name || "A song for you");
     } catch (e) {
@@ -402,30 +461,117 @@ function OwnSong({ value, title, onChange }: { value?: string; title?: string; o
 
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-      <p className="font-serif text-[17px] text-gold-100">Your own song</p>
+      <p className="font-serif text-[17px] text-gold-100">{recipientName ? `A song for ${name}` : "Your own song"}</p>
       <p className="mt-0.5 font-sans text-[12px] leading-snug text-gold-100/50">
-        Plays instead of the music above. MP3, M4A or WAV, up to {MAX_SONG_MB} MB.
+        Plays instead of the music above.{" "}
+        {recipientName
+          ? `Have one written and sung with ${name}'s name in it, inspired by your scene, or upload your own.`
+          : `MP3, M4A or WAV, up to ${MAX_SONG_MB} MB.`}
       </p>
       <input ref={input} type="file" accept="audio/*,.mp3,.m4a,.wav" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
+
+      {composer && !writing && (
+        <div className="mt-3 space-y-3 rounded-lg border border-gold-300/15 bg-black/10 p-3">
+          <label className="block">
+            <span className="font-sans text-[11px] tracking-[0.14em] text-gold-100/60 uppercase">Inspired by</span>
+            <select className="studio-field mt-1 w-full" value={scene} onChange={(e) => setScene(e.target.value as FormatId)}>
+              <optgroup label="Cinematic worlds (timed to the animation)">
+                {SONG_SCENES.filter((s) => s.kind === "world").map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Animated cards">
+                {SONG_SCENES.filter((s) => s.kind === "card").map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          </label>
+          <div role="radiogroup" aria-label="Style" className="grid grid-cols-3 gap-2">
+            {(Object.keys(SONG_STYLES) as SongStyle[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={style === id}
+                onClick={() => setStyle(id)}
+                className={`rounded-lg border px-2 py-2 text-left transition ${
+                  style === id ? "border-gold-300/60 bg-gold-200/10" : "border-white/10 hover:border-white/25"
+                }`}
+              >
+                <span className="block font-serif text-[15px] text-gold-100">{SONG_STYLES[id].label}</span>
+                <span className="block font-sans text-[10.5px] leading-snug text-gold-100/50">{SONG_STYLES[id].hint}</span>
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={pillGold} onClick={write}>
+              <span aria-hidden>✦</span>
+              Write {name}&apos;s song
+            </button>
+            <button type="button" className={pillQuiet} onClick={() => setComposer(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        {percent !== null ? (
+        {writing ? (
+          <p role="status" className="flex items-center gap-2 font-sans text-[13px] text-gold-100/80">
+            <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-gold-300" />
+            Writing {name}&apos;s song… this can take up to a minute.
+          </p>
+        ) : percent !== null ? (
           <UploadBar percent={percent} label="Uploading your song…" />
         ) : value ? (
           <>
             <p className="w-full truncate font-serif text-[15px] text-gold-100/85 italic">♪ {title || "A song for you"}</p>
-            <audio src={value} controls preload="none" className="h-9 w-full" />
+            {writtenFor && (
+              <p className="-mt-1 w-full font-sans text-[12px] leading-snug text-gold-100/50">
+                Written for {FORMATS[writtenFor].title}
+                {FORMATS[writtenFor].kind === "world" ? ", timed to its animation." : "."}
+              </p>
+            )}
+            <audio key={value} src={value} controls preload="none" className="h-9 w-full" />
+            {recipientName && !composer && (
+              <button type="button" className={pillQuiet} onClick={() => setComposer(true)}>
+                Write another
+              </button>
+            )}
             <button type="button" className={pillQuiet} onClick={() => input.current?.click()}>
-              Replace
+              {recipientName ? "Upload instead" : "Replace"}
             </button>
-            <button type="button" className={pillQuiet} onClick={() => onChange(undefined, undefined)}>
+            <button
+              type="button"
+              className={pillQuiet}
+              onClick={() => {
+                setWrittenFor(null);
+                onChange(undefined, undefined);
+              }}
+            >
               Remove
             </button>
           </>
         ) : (
-          <button type="button" className={pillGold} onClick={() => input.current?.click()}>
-            <span aria-hidden>♪</span>
-            Choose a song
-          </button>
+          !composer && (
+            <>
+              {recipientName && (
+                <button type="button" className={pillGold} onClick={() => setComposer(true)}>
+                  <span aria-hidden>✦</span>
+                  Write a song
+                </button>
+              )}
+              <button type="button" className={recipientName ? pillQuiet : pillGold} onClick={() => input.current?.click()}>
+                <span aria-hidden>♪</span>
+                {recipientName ? "Upload a song" : "Choose a song"}
+              </button>
+            </>
+          )
         )}
       </div>
       {error && <p className="mt-2 font-sans text-[12px] leading-snug text-[#ffb3a8]">{error}</p>}
