@@ -31,14 +31,15 @@ export default function CardExperience({ design: designId }: { design: CardId })
       if (cancelled) return;
       setConfig(c);
       music.trackId = c.music;
-      music.setCustomSong(c.song, c.songTitle);
+      if (c.song) music.setCustomSong(c.song, c.songTitle);
+      else if (design.score && c.music !== "none") music.setCustomSong(design.score.src, design.score.title);
       music.setVoice(c.voice);
     });
     return () => {
       cancelled = true;
       music.dispose();
     };
-  }, [music]);
+  }, [music, design]);
 
   // Pointer tilt and a foil sheen that follows it; no React re-renders.
   useEffect(() => {

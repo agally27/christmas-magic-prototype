@@ -26,8 +26,18 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | The Fox's First Snow | `/cards/fox` | Storybook card: a sleeping fox is woken by the first snowflake, sneezes, and pounces into a snowdrift |
 | The Mouse's Christmas Eve | `/cards/mouse` | Storybook card: a mouse hangs a tiny stocking by the fire, falls asleep, and finds a gift in it |
 | The Owls' Carol | `/cards/owls` | Storybook card: a family of owls flies in to a moonlit branch and sings a carol together |
+| The Robin's Way Home | `/films/robins-way` | Painted film: a robin flies from the dawn woods over the rooftops and in through a parlour window to the tree |
+| The Lost Mitten | `/films/lost-mitten` | Painted film: a puppy finds a red mitten and carries it home through the village, then sleeps by the fire |
+| Midnight at the Toyshop | `/films/toyshop` | Painted film: at midnight the toys in a shop window wake up and trim their tree; teddy puts the star on top |
+| The Sleigh Ride | `/films/sleigh-ride` | Painted film: a family's horse-drawn sleigh crosses a bridge and moonlit woods to the grandparents' cottage |
+| The Badgers' Star | `/cards/badger-star` | Painted card: a badger cub lifts a star to the top of the woodland tree |
+| The Skating Pond | `/cards/skating-pond` | Painted card: skaters loop and twirl on a sunset pond by a cottage |
+| Starwatch | `/cards/starwatch` | Painted card: a fox and a hare on a hilltop watch shooting stars over the village |
+| Tinsel Kittens | `/cards/tinsel-kittens` | Painted card: two kittens by the fire, one tangled in tinsel, the other batting a bauble |
 
 The storybook cards (`src/cards/storybook/kit.tsx`) play a short story when opened, in a hand-painted style: a brushed, still background layer, inked characters animated with CSS on a layer above, and watercolour paper over both.
+
+The painted films and cards (`src/films/`) follow the style of traditional illustrated e-cards: soft gouache paintings with characters cut out on transparent layers, choreographed as plain data (`films.ts`) and played with the Web Animations API (`Scene.tsx`): camera pans and zooms, walks with a bob, pose changes, firelight, twinkling lights, sparkles and snow. Each has its own orchestral score; a film ends on a letter laid over the last painting.
 
 Cards glide in, tilt toward the pointer and turn over on a tap to show the message. The first tap starts the music.
 
@@ -136,7 +146,9 @@ public/previews/        Thumbnails of the 3D worlds for the studio menu (capture
 
 ## Assets
 
-**Everything is original and generated at runtime.** No third-party models, textures, HDRIs or recordings are used, so there are no licences to track. Textures (glow, mist, awning stripes, ice scratches) are drawn on canvases at startup. Fonts are Cormorant Garamond, Pinyon Script and Inter, all under the SIL Open Font License, served by `next/font`.
+**Painted set:** the paintings and character cut-outs in `public/painted/` were generated with the OpenAI image API, and the scores in `public/audio/painted/` with ElevenLabs Music. The stories and characters are original. Painted cards use their score unless the sender picks another song or no music.
+
+**Everything else is original and generated at runtime.** No third-party models, textures, HDRIs or recordings are used, so there are no licences to track. Textures (glow, mist, awning stripes, ice scratches) are drawn on canvases at startup. Fonts are Cormorant Garamond, Pinyon Script and Inter, all under the SIL Open Font License, served by `next/font`.
 
 Procedural modelling was chosen over placeholder primitives: each important element is modelled with real detail. A production version would still benefit from authored assets. Recommended upgrades, in priority order:
 

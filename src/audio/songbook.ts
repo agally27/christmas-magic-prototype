@@ -185,6 +185,62 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Hoo-hoo, sing the carol through,\nsinging out the whole night long,\n{N}, {N}, this is for you,\nan owl family's Christmas song",
     outro: "Under the moon we sing to you,\nMerry Christmas, {N}",
   },
+  "robins-way": {
+    timing: [12, 13, 14, 14],
+    intro: "Morning in the snowy wood,\na little robin sings",
+    verse: "Over the rooftops, over the snow,\npast every chimney, off she goes,\nshe finds a window, warm and bright,\nand follows the glow of the Christmas light",
+    chorus: "Fly home, little robin, fly home,\nno one at Christmas should be alone,\n{N}, {N}, this is for you,\nmay every way lead home to you",
+    outro: "Safe in the branches, the star shines bright,\nMerry Christmas, {N}",
+  },
+  "lost-mitten": {
+    timing: [14, 24, 16, 14],
+    intro: "Something red is in the snow,\na little puppy wants to know",
+    verse: "Past the skaters on the pond,\npast the shops and on and on,\ntrotting through the village lane\nto bring the mitten home again",
+    chorus: "Here it is, here it is, a mitten for you,\nlittle kindness, warm and true,\n{N}, {N}, this is for you,\nthe warmest wishes all year through",
+    outro: "Curled up by the fire to sleep,\nMerry Christmas, {N}",
+  },
+  toyshop: {
+    timing: [12, 14, 14, 12],
+    intro: "The clock strikes twelve upon the street,\nthe toyshop window wakes",
+    verse: "The soldier marches, the little train\nbrings baubles down the line,\nthe dolly dances, the teddy climbs\nto make the tree so fine",
+    chorus: "Shine, little star, at the top of the tree,\nmagic for you and magic for me,\n{N}, {N}, this is for you,\nmay all your Christmas wishes come true",
+    outro: "The toys are still, the tree aglow,\nMerry Christmas, {N}",
+  },
+  "sleigh-ride": {
+    timing: [11, 12, 13, 14],
+    intro: "Jingle bells across the farm,\nthe sleigh is on its way",
+    verse: "Over the bridge and the frozen stream,\nthrough the woods where the moonbeams gleam,\nthe horse is trotting, the bells ring clear,\nGrandma and Grandpa's house is near",
+    chorus: "Ride on, ride on through the snow,\nhome is where the hearth fires glow,\n{N}, {N}, this is for you,\nhome for Christmas, warm and true",
+    outro: "The door swings wide, they wave hello,\nMerry Christmas, {N}",
+  },
+  "badger-star": {
+    timing: CARD,
+    intro: "Lanterns glowing in the wood,\nthe badgers trim their tree",
+    verse: "Up goes the little one, high as can be,\nholding a star for the top of the tree,\nit floats from her paws on a sparkle of light\nand settles on top, shining bright",
+    chorus: "Shine, little star, through the wood tonight,\nlanterns and love and a golden light,\n{N}, {N}, this is for you,\nmay all your Christmas wishes come true",
+    outro: "Snug in the wood beneath the star,\nMerry Christmas, {N}",
+  },
+  "skating-pond": {
+    timing: CARD,
+    intro: "Golden sun on the frozen pond,\nthe skaters glide along",
+    verse: "Twirling and turning across the ice,\nscarves in the wind and the air so nice,\nround and around as the sun goes down,\nwaltzing away by the little town",
+    chorus: "Glide, glide, under winter skies,\nChristmas sparkling in your eyes,\n{N}, {N}, this is for you,\nwinter magic, all for you",
+    outro: "The sun goes down, the lights come on,\nMerry Christmas, {N}",
+  },
+  starwatch: {
+    timing: CARD,
+    intro: "High upon a snowy hill,\na fox and hare sit still",
+    verse: "The village twinkles far below,\nthe moon is silver on the snow,\nthen streaking through the starry sky\na shooting star goes sailing by",
+    chorus: "Make a wish on a Christmas star,\nwherever you are, near or far,\n{N}, {N}, this is for you,\nmay every Christmas wish come true",
+    outro: "Two friends together under the stars,\nMerry Christmas, {N}",
+  },
+  "tinsel-kittens": {
+    timing: CARD,
+    intro: "Crackle goes the fire tonight,\ntwo kittens come to play",
+    verse: "One is tangled in tinsel gold,\none bats the bauble, brave and bold,\nit swings and spins and twinkles bright,\nby the cosy fire on Christmas night",
+    chorus: "Purr, purr, cosy and warm,\nsafe inside from the winter storm,\n{N}, {N}, this is for you,\nlittle Christmas mischief too",
+    outro: "Curled up warm by the fireside,\nMerry Christmas, {N}",
+  },
 };
 
 /** Keeps a name singable and safe to put in lyrics. */

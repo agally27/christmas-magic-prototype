@@ -7,6 +7,7 @@ import { SendSheet } from "./SendSheet";
 import { CustomAudio, TrackPicker } from "./SoundPicker";
 import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
+import { FILMS } from "@/films/films";
 
 const STORAGE_KEY = "christmas-magic:studio";
 
@@ -73,14 +74,22 @@ const WORLD_FORMATS: Format[] = [
   },
 ];
 
-const CARD_FORMATS: Format[] = Object.values(CARDS).map((c) => ({
+const cardFormat = (c: CardDesign): Format => ({
   id: c.id,
   title: c.title,
   tagline: c.tagline,
   path: c.path,
   kind: "card",
   card: c,
-}));
+});
+
+// Hand-painted films and cards, in the style of a traditional e-card.
+const PAINTED_FORMATS: Format[] = [
+  ...Object.values(FILMS).map((f) => ({ id: f.id, title: f.title, tagline: f.tagline, path: `/films/${f.id}`, kind: "world" as const })),
+  ...Object.values(CARDS).filter((c) => c.painted).map(cardFormat),
+];
+
+const CARD_FORMATS: Format[] = Object.values(CARDS).filter((c) => !c.painted).map(cardFormat);
 
 /**
  * The studio: write the greeting once, then preview or share it in any of
@@ -185,6 +194,15 @@ export function Studio() {
 
           <div className="space-y-12">
             <FormatGroup
+              title="Painted stories"
+              subtitle="Hand-painted scenes where the characters come to life, with an orchestral score. Films end on a letter; cards open to your message."
+              formats={PAINTED_FORMATS}
+              config={previewConfig}
+              linkFor={linkFor}
+              send={send}
+              onGlobe={(globe) => update({ globe })}
+            />
+            <FormatGroup
               title="Cinematic worlds"
               subtitle="A short film in 3D with music, ending on your message. Best with sound on."
               formats={WORLD_FORMATS}
@@ -254,7 +272,11 @@ function FormatGroup({
         {formats.map((f) => (
           <article key={f.id} className="group flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-md transition hover:border-gold-300/40">
             <a href={linkFor(f)} className="relative block aspect-[4/3] overflow-hidden" aria-label={`Preview ${f.title}`}>
-              {f.kind === "world" ? (
+              {f.card?.painted ? (
+                // A still, so the menu isn't running four painted scenes at once.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/previews/painted-${f.id}.jpg`} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
+              ) : f.kind === "world" ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={`/previews/${f.id}${f.id === "snow-globe" && config.globe && config.globe !== "village" ? `-${config.globe}` : ""}.jpg`} alt="" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" loading="lazy" />
               ) : (

@@ -14,8 +14,9 @@ import { OwlsBack, OwlsFront } from "./OwlsCard";
 import { MouseBack, MouseFront } from "./MouseCard";
 import { FoxBack, FoxFront } from "./FoxCard";
 import { HedgehogBack, HedgehogFront } from "./HedgehogCard";
+import { BadgerBack, BadgerFront, KittensBack, KittensFront, SkatingBack, SkatingFront, StarwatchBack, StarwatchFront } from "./PaintedCards";
 
-export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog";
+export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens";
 
 export interface CardDesign {
   id: CardId;
@@ -29,6 +30,10 @@ export interface CardDesign {
   envelope: EnvelopeTheme;
   Front: ComponentType<FaceProps>;
   Back: ComponentType<FaceProps>;
+  /** A painted card plays its own score unless the sender chose a song or no music. */
+  score?: { src: string; title: string };
+  /** Painted cards are shown with the painted films in the studio. */
+  painted?: boolean;
 }
 
 export const CARDS: Record<CardId, CardDesign> = {
@@ -173,5 +178,57 @@ export const CARDS: Record<CardId, CardDesign> = {
     envelope: { paper: "#f4f2ec", liner: "#1c2448", ink: "#1c2448" },
     Front: OwlsFront,
     Back: OwlsBack,
+  },
+  "badger-star": {
+    id: "badger-star",
+    title: "The Badgers' Star",
+    tagline: "A badger lifts her cub to send a golden star up to the top of their lantern-lit tree.",
+    path: "/cards/badger-star",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #20283f 0%, #0c0a10 100%)",
+    envelope: { paper: "#f6efe2", liner: "#2f5a43", ink: "#3b2a1c" },
+    Front: BadgerFront,
+    Back: BadgerBack,
+    score: { src: "/audio/painted/badgers.mp3", title: "The Badgers' Star" },
+    painted: true,
+  },
+  "skating-pond": {
+    id: "skating-pond",
+    title: "The Skating Pond",
+    tagline: "Skaters glide and twirl across a frozen pond as the winter sun goes down.",
+    path: "/cards/skating-pond",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #3a2430 0%, #0c0a10 100%)",
+    envelope: { paper: "#fbf1ea", liner: "#a8303a", ink: "#5a2a24" },
+    Front: SkatingFront,
+    Back: SkatingBack,
+    score: { src: "/audio/painted/skaters.mp3", title: "The Skating Pond" },
+    painted: true,
+  },
+  "starwatch": {
+    id: "starwatch",
+    title: "Starwatch",
+    tagline: "A fox cub and a hare share a snowy hilltop and see a shooting star.",
+    path: "/cards/starwatch",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #111a36 0%, #0c0a10 100%)",
+    envelope: { paper: "#eef0f8", liner: "#1c2448", ink: "#1c2448" },
+    Front: StarwatchFront,
+    Back: StarwatchBack,
+    score: { src: "/audio/painted/hilltop.mp3", title: "Starwatch" },
+    painted: true,
+  },
+  "tinsel-kittens": {
+    id: "tinsel-kittens",
+    title: "Tinsel Kittens",
+    tagline: "Two kittens by the fire: one tangled in tinsel, one batting at a bauble.",
+    path: "/cards/tinsel-kittens",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #2a140e 0%, #0c0a10 100%)",
+    envelope: { paper: "#fbf0e2", liner: "#8a2a22", ink: "#5a2418" },
+    Front: KittensFront,
+    Back: KittensBack,
+    score: { src: "/audio/painted/kittens.mp3", title: "Tinsel Kittens" },
+    painted: true,
   },
 };

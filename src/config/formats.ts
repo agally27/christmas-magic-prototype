@@ -1,6 +1,6 @@
 import type { GreetingConfig } from "./greeting";
 
-export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls";
+export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
 export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card" }> = {
@@ -24,6 +24,14 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   mouse: { title: "The Mouse's Christmas Eve", path: "/cards/mouse", kind: "card" },
   fox: { title: "Little Fox's First Snow", path: "/cards/fox", kind: "card" },
   hedgehog: { title: "Hedgehog's Gift", path: "/cards/hedgehog", kind: "card" },
+  "robins-way": { title: "The Robin's Way Home", path: "/films/robins-way", kind: "world" },
+  "lost-mitten": { title: "The Lost Mitten", path: "/films/lost-mitten", kind: "world" },
+  toyshop: { title: "Midnight at the Toyshop", path: "/films/toyshop", kind: "world" },
+  "sleigh-ride": { title: "The Sleigh Ride", path: "/films/sleigh-ride", kind: "world" },
+  "badger-star": { title: "The Badgers' Star", path: "/cards/badger-star", kind: "card" },
+  "skating-pond": { title: "The Skating Pond", path: "/cards/skating-pond", kind: "card" },
+  starwatch: { title: "Starwatch", path: "/cards/starwatch", kind: "card" },
+  "tinsel-kittens": { title: "Tinsel Kittens", path: "/cards/tinsel-kittens", kind: "card" },
 };
 
 /** Picture used for link previews and thumbnails, in /public/previews. */

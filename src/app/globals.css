@@ -676,3 +676,21 @@ input[type="range"].volume::-moz-range-thumb {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Painted films: light beams breathe slowly. */
+@keyframes ray-breathe {
+  0%, 100% { filter: brightness(0.85); transform: translateX(0); }
+  50% { filter: brightness(1.15); transform: translateX(1.5%); }
+}
+.ray-breathe {
+  animation: ray-breathe 9s ease-in-out infinite;
+}
+
+/* Painted films: the letter rises onto the last painting. */
+@keyframes letter-in {
+  from { opacity: 0; transform: translateY(6%) scale(0.96) rotate(-1.2deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(-0.6deg); }
+}
+.letter-in {
+  animation: letter-in 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
