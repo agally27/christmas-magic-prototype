@@ -30,7 +30,8 @@ export interface CardDesign {
   envelope: EnvelopeTheme;
   Front: ComponentType<FaceProps>;
   Back: ComponentType<FaceProps>;
-  /** A painted card plays its own score unless the sender chose a song or no music. */
+  /** A painted card's own song (the default) and instrumental score. */
+  song?: { src: string; title: string };
   score?: { src: string; title: string };
   /** Painted cards are shown with the painted films in the studio. */
   painted?: boolean;
@@ -189,6 +190,7 @@ export const CARDS: Record<CardId, CardDesign> = {
     envelope: { paper: "#f6efe2", liner: "#2f5a43", ink: "#3b2a1c" },
     Front: BadgerFront,
     Back: BadgerBack,
+    song: { src: "/audio/painted/songs/badger-star.mp3", title: "Shine, Little Star" },
     score: { src: "/audio/painted/badgers.mp3", title: "The Badgers' Star" },
     painted: true,
   },
@@ -202,6 +204,7 @@ export const CARDS: Record<CardId, CardDesign> = {
     envelope: { paper: "#fbf1ea", liner: "#a8303a", ink: "#5a2a24" },
     Front: SkatingFront,
     Back: SkatingBack,
+    song: { src: "/audio/painted/songs/skating-pond.mp3", title: "Glide Under Winter Skies" },
     score: { src: "/audio/painted/skaters.mp3", title: "The Skating Pond" },
     painted: true,
   },
@@ -215,6 +218,7 @@ export const CARDS: Record<CardId, CardDesign> = {
     envelope: { paper: "#eef0f8", liner: "#1c2448", ink: "#1c2448" },
     Front: StarwatchFront,
     Back: StarwatchBack,
+    song: { src: "/audio/painted/songs/starwatch.mp3", title: "Wish on a Christmas Star" },
     score: { src: "/audio/painted/hilltop.mp3", title: "Starwatch" },
     painted: true,
   },
@@ -228,6 +232,7 @@ export const CARDS: Record<CardId, CardDesign> = {
     envelope: { paper: "#fbf0e2", liner: "#8a2a22", ink: "#5a2418" },
     Front: KittensFront,
     Back: KittensBack,
+    song: { src: "/audio/painted/songs/tinsel-kittens.mp3", title: "Purr, Purr, Cosy and Warm" },
     score: { src: "/audio/painted/kittens.mp3", title: "Tinsel Kittens" },
     painted: true,
   },

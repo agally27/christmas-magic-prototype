@@ -35,7 +35,8 @@ export function TrackPicker({ value, onChange }: { value: TrackId; onChange: (id
 
   const pick = (id: TrackId) => {
     onChange(id);
-    if (id === "none" || (previewing === id && playing)) {
+    // The story options depend on the format, so there is nothing single to preview.
+    if (id === "none" || TRACKS[id].kind === "story" || (previewing === id && playing)) {
       engine.pause();
       setPreviewing(null);
       return;
@@ -46,32 +47,48 @@ export function TrackPicker({ value, onChange }: { value: TrackId; onChange: (id
     setPreviewing(id);
   };
 
+  const story = TRACKS[value].kind === "story";
   return (
-    <div className="grid grid-cols-2 gap-2">
-      {(Object.keys(TRACKS) as TrackId[]).map((id) => {
-        const selected = value === id;
-        const live = previewing === id && playing;
-        return (
-          <button
-            key={id}
-            type="button"
-            onClick={() => pick(id)}
-            aria-pressed={selected}
-            aria-label={id === "none" ? "No music" : `${TRACKS[id].title}: ${live ? "stop preview" : "choose and play a preview"}`}
-            className={`flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-2 text-left font-serif text-[15px] leading-tight italic transition ${
-              selected ? "border-gold-300/70 bg-gold-200/15 text-gold-100" : "border-white/10 text-gold-100/60 hover:border-white/25"
-            }`}
-          >
-            {id !== "none" && (
-              <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/40 text-[9px] not-italic">
-                {live ? <Bars /> : "▶"}
-              </span>
-            )}
-            <span>{TRACKS[id].title}</span>
-          </button>
-        );
-      })}
-    </div>
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        {(Object.keys(TRACKS) as TrackId[]).map((id) => {
+          const selected = value === id;
+          const live = previewing === id && playing;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => pick(id)}
+              aria-pressed={selected}
+              aria-label={id === "none" || TRACKS[id].kind === "story" ? TRACKS[id].title : `${TRACKS[id].title}: ${live ? "stop preview" : "choose and play a preview"}`}
+              className={`flex min-h-12 items-center gap-2 rounded-xl border px-2.5 py-2 text-left font-serif text-[15px] leading-tight italic transition ${
+                selected ? "border-gold-300/70 bg-gold-200/15 text-gold-100" : "border-white/10 text-gold-100/60 hover:border-white/25"
+              }`}
+            >
+              {TRACKS[id].kind === "story" && (
+                <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center text-[13px] not-italic">
+                  {id === "story-song" ? "♪" : "♫"}
+                </span>
+              )}
+              {id !== "none" && TRACKS[id].kind !== "story" && (
+                <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/40 text-[9px] not-italic">
+                  {live ? <Bars /> : "▶"}
+                </span>
+              )}
+              <span>{TRACKS[id].title}</span>
+            </button>
+          );
+        })}
+      </div>
+      {story && (
+        <p className="mt-2 font-sans text-[12px] leading-relaxed font-light text-gold-100/55">
+          {value === "story-song"
+            ? "Each painted story plays the song written for it. Other formats play Starlight Waltz."
+            : "Each painted story plays its own orchestral music. Other formats play Starlight Waltz."}{" "}
+          A song you make or upload below plays instead.
+        </p>
+      )}
+    </>
   );
 }
 

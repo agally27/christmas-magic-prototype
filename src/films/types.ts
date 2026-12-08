@@ -121,6 +121,9 @@ export interface Film {
   id: string;
   title: string;
   tagline: string;
+  /** Song written for this film, with lyrics following the story. Plays by default. */
+  song: string;
+  songTitle: string;
   /** Instrumental score composed for this film. */
   score: string;
   scoreTitle: string;

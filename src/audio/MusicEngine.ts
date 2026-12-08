@@ -46,7 +46,9 @@ export class MusicEngine {
   private custom: Track | null = null;
 
   get track(): Track {
-    return this.custom ?? TRACKS[this.trackId];
+    const t = this.custom ?? TRACKS[this.trackId];
+    // A painted story passes its own song in with setCustomSong; elsewhere "story" means the default waltz.
+    return t.kind === "story" ? TRACKS["starlight-waltz"] : t;
   }
 
   setCustomSong(src: string | undefined, title = "A song for you") {

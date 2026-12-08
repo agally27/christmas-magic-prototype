@@ -146,7 +146,9 @@ public/previews/        Thumbnails of the 3D worlds for the studio menu (capture
 
 ## Assets
 
-**Painted set:** the paintings and character cut-outs in `public/painted/` were generated with the OpenAI image API, and the scores in `public/audio/painted/` with ElevenLabs Music. The stories and characters are original. Painted cards use their score unless the sender picks another song or no music.
+**Painted set:** the paintings and character cut-outs in `public/painted/` were generated with the OpenAI image API, and the music with ElevenLabs Music. Each story has its own song (`public/audio/painted/songs/`, lyrics following what happens on screen) and its own instrumental score (`public/audio/painted/`). The stories, characters and lyrics are original.
+
+What a painted story plays (`src/audio/soundtrack.ts`): the sender's own song if they made or uploaded one; otherwise the story's own song, which is the default ("Story's own song"), or its instrumental ("Story's own music"); or whichever built-in tune, or no music, the sender picked. Other formats treat the two story options as Starlight Waltz.
 
 **Everything else is original and generated at runtime.** No third-party models, textures, HDRIs or recordings are used, so there are no licences to track. Textures (glow, mist, awning stripes, ice scratches) are drawn on canvases at startup. Fonts are Cormorant Garamond, Pinyon Script and Inter, all under the SIL Open Font License, served by `next/font`.
 

@@ -9,9 +9,13 @@ import { DECK_THE_HALLS, JINGLE_BELLS, SILENT_NIGHT, SILENT_SNOWFALL, STARLIGHT_
 export type Track =
   | { kind: "procedural"; title: string; score: Score }
   | { kind: "file"; title: string; src: string }
-  | { kind: "none"; title: string };
+  | { kind: "none"; title: string }
+  /** Whatever the format brings with it; formats without their own music play Starlight Waltz. */
+  | { kind: "story"; title: string };
 
 export const TRACKS: Record<TrackId, Track> = {
+  "story-song": { kind: "story", title: "Story's own song" },
+  "story-music": { kind: "story", title: "Story's own music" },
   "starlight-waltz": { kind: "procedural", title: STARLIGHT_WALTZ.title, score: STARLIGHT_WALTZ },
   "silent-snowfall": { kind: "procedural", title: SILENT_SNOWFALL.title, score: SILENT_SNOWFALL },
   "jingle-bells": { kind: "procedural", title: JINGLE_BELLS.title, score: JINGLE_BELLS },

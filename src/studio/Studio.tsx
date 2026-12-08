@@ -102,7 +102,16 @@ export function Studio() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) setConfig(normaliseGreeting(JSON.parse(saved)));
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        // Before the stories had their own songs, Starlight Waltz was simply the
+        // default, so a saved greeting with it moves to the new default once.
+        if (!parsed.musicV2) {
+          if (parsed.music === "starlight-waltz") parsed.music = "story-song";
+          parsed.musicV2 = true;
+        }
+        setConfig(normaliseGreeting(parsed));
+      }
     } catch {
       // Private mode or blocked storage: start from the example.
     }
@@ -113,7 +122,7 @@ export function Studio() {
       // Keep raw text while typing; normalise only for links.
       const next = { ...c, ...patch };
       try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...next, musicV2: true }));
       } catch {
         // Not essential.
       }

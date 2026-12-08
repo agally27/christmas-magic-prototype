@@ -7,6 +7,7 @@ import { VoiceButton } from "@/audio/VoiceButton";
 import type { GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
 import { nameSize } from "@/cards/shared";
+import { soundtrack } from "@/audio/soundtrack";
 import { FILMS, type FilmId } from "./films";
 import { Scene, filmLength } from "./Scene";
 import type { Shot } from "./types";
@@ -47,9 +48,7 @@ export default function FilmExperience({ film: filmId }: { film: FilmId }) {
       if (cancelled) return;
       setConfig(c);
       music.trackId = c.music;
-      // The film's own score plays unless the sender chose their own song or no music.
-      if (c.song) music.setCustomSong(c.song, c.songTitle);
-      else if (c.music !== "none") music.setCustomSong(film.score, film.scoreTitle);
+      music.setCustomSong(...soundtrack(c, { src: film.song, title: film.songTitle }, { src: film.score, title: film.scoreTitle }));
       music.setVoice(c.voice);
     });
     return () => {

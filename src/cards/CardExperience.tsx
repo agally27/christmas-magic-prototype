@@ -1,5 +1,6 @@
 "use client";
 
+import { soundtrack } from "@/audio/soundtrack";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MusicEngine } from "@/audio/MusicEngine";
 import { MusicPlayer } from "@/audio/MusicPlayer";
@@ -31,8 +32,7 @@ export default function CardExperience({ design: designId }: { design: CardId })
       if (cancelled) return;
       setConfig(c);
       music.trackId = c.music;
-      if (c.song) music.setCustomSong(c.song, c.songTitle);
-      else if (design.score && c.music !== "none") music.setCustomSong(design.score.src, design.score.title);
+      music.setCustomSong(...soundtrack(c, design.song, design.score));
       music.setVoice(c.voice);
     });
     return () => {

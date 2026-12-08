@@ -7,6 +7,10 @@
  */
 
 export type TrackId =
+  /** The format's own song (painted stories), otherwise Starlight Waltz. The default. */
+  | "story-song"
+  /** The format's own instrumental score (painted stories), otherwise Starlight Waltz. */
+  | "story-music"
   | "starlight-waltz"
   | "silent-snowfall"
   | "jingle-bells"
@@ -83,10 +87,10 @@ export const EXAMPLE_GREETING: GreetingConfig = {
   message:
     "May your Christmas be filled with warm lights,\nquiet snowfall and all the people you love.",
   subtitle: "Merry Christmas & a magical New Year",
-  music: "starlight-waltz",
+  music: "story-song",
 };
 
-const TRACK_IDS: TrackId[] = ["starlight-waltz", "silent-snowfall", "jingle-bells", "deck-the-halls", "we-wish-you", "silent-night", "none"];
+const TRACK_IDS: TrackId[] = ["story-song", "story-music", "starlight-waltz", "silent-snowfall", "jingle-bells", "deck-the-halls", "we-wish-you", "silent-night", "none"];
 
 const LIMITS = { name: 60, message: 400, subtitle: 120, narration: 120 } as const;
 
