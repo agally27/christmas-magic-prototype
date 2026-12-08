@@ -14,9 +14,26 @@ import { OwlsBack, OwlsFront } from "./OwlsCard";
 import { MouseBack, MouseFront } from "./MouseCard";
 import { FoxBack, FoxFront } from "./FoxCard";
 import { HedgehogBack, HedgehogFront } from "./HedgehogCard";
-import { BadgerBack, BadgerFront, KittensBack, KittensFront, SkatingBack, SkatingFront, StarwatchBack, StarwatchFront } from "./PaintedCards";
+import {
+  BadgerBack,
+  BadgerFront,
+  KittensBack,
+  KittensFront,
+  MistletoeBack,
+  MistletoeFront,
+  SkatingBack,
+  SkatingFront,
+  SquirrelBack,
+  SquirrelFront,
+  StableBack,
+  StableFront,
+  StarwatchBack,
+  StarwatchFront,
+  WrenBack,
+  WrenFront,
+} from "./PaintedCards";
 
-export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens";
+export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath";
 
 export interface CardDesign {
   id: CardId;
@@ -234,6 +251,62 @@ export const CARDS: Record<CardId, CardDesign> = {
     Back: KittensBack,
     song: { src: "/audio/painted/songs/tinsel-kittens.mp3", title: "Purr, Purr, Cosy and Warm" },
     score: { src: "/audio/painted/kittens.mp3", title: "Tinsel Kittens" },
+    painted: true,
+  },
+  "mistletoe-mice": {
+    id: "mistletoe-mice",
+    title: "Under the Mistletoe",
+    tagline: "Two shy mice meet on the mantelpiece and touch noses under the mistletoe.",
+    path: "/cards/mistletoe-mice",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #3a1814 0%, #0c0a10 100%)",
+    envelope: { paper: "#fbf0e6", liner: "#a8303a", ink: "#5a2418" },
+    Front: MistletoeFront,
+    Back: MistletoeBack,
+    song: { src: "/audio/painted/songs/mistletoe-mice.mp3", title: "Under the Mistletoe" },
+    score: { src: "/audio/painted/mistletoe.mp3", title: "Under the Mistletoe" },
+    painted: true,
+  },
+  "stable-star": {
+    id: "stable-star",
+    title: "The Stable Star",
+    tagline: "A lamb and a donkey wait by a lantern-lit stable under a shining star.",
+    path: "/cards/stable-star",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #101a3a 0%, #0c0a10 100%)",
+    envelope: { paper: "#eef0f8", liner: "#1c2448", ink: "#1c2448" },
+    Front: StableFront,
+    Back: StableBack,
+    song: { src: "/audio/painted/songs/stable-star.mp3", title: "Shine On, Little Stable Star" },
+    score: { src: "/audio/painted/stable.mp3", title: "The Stable Star" },
+    painted: true,
+  },
+  "snow-squirrel": {
+    id: "snow-squirrel",
+    title: "A Hat for the Snowman",
+    tagline: "A red squirrel gives a little snowman an acorn-cup hat.",
+    path: "/cards/snow-squirrel",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #3a2a1e 0%, #0c0a10 100%)",
+    envelope: { paper: "#fbf4ea", liner: "#b0542a", ink: "#5a2a18" },
+    Front: SquirrelFront,
+    Back: SquirrelBack,
+    song: { src: "/audio/painted/songs/snow-squirrel.mp3", title: "Hooray for the Snowman" },
+    score: { src: "/audio/painted/squirrel.mp3", title: "A Hat for the Snowman" },
+    painted: true,
+  },
+  "wren-wreath": {
+    id: "wren-wreath",
+    title: "The Wren and the Wreath",
+    tagline: "A tiny wren tucks the last holly berry into the wreath, and the lantern lights up.",
+    path: "/cards/wren-wreath",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #1e2a22 0%, #0c0a10 100%)",
+    envelope: { paper: "#f6f1e6", liner: "#2f5a43", ink: "#3b2a1c" },
+    Front: WrenFront,
+    Back: WrenBack,
+    song: { src: "/audio/painted/songs/wren-wreath.mp3", title: "Sing, Little Wren" },
+    score: { src: "/audio/painted/wren.mp3", title: "The Wren and the Wreath" },
     painted: true,
   },
 };

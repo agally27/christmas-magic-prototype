@@ -1,22 +1,12 @@
-import type { Film, Glow, Shot } from "./types";
+import type { Film, Shot } from "./types";
+import { CARD, FAIRY, FIRE, p, PAN, twinkles, WARM } from "./paint";
+import { CARDS_TWO, FILMS_TWO } from "./films2";
 
 /**
  * The painted films: original storybook stories, hand-painted backgrounds
  * with cut-out characters, each with its own orchestral score. Positions
  * are % of each painting; times are seconds into each shot.
  */
-
-const p = (name: string) => `/painted/${name}.webp`;
-const PAN = 2688 / 1152;
-
-const WARM = "rgba(255,196,110,0.55)";
-const FIRE = "rgba(255,140,50,0.5)";
-const FAIRY = "rgba(255,232,170,0.95)";
-
-/** Little lights that twinkle out of step, e.g. on a tree or a string of bulbs. */
-function twinkles(points: [number, number][], r = 1.1, color = FAIRY, at?: number): Glow[] {
-  return points.map(([x, y]) => ({ x, y, r, color, mode: "twinkle", o: 0.9, at, fade: at ? 1.5 : undefined }));
-}
 
 const ROBIN = [p("robin/perch"), p("robin/fly-up"), p("robin/fly-down")];
 const PUPPY = ["puppy-a", "puppy-b", "puppy-mitten", "puppy-mitten-b", "puppy-sniff", "puppy-sit", "puppy-sleep"].map((n) => p(`mitten/${n}`));
@@ -684,6 +674,7 @@ export const FILMS = {
   "lost-mitten": lostMitten,
   toyshop,
   "sleigh-ride": sleighRide,
+  ...FILMS_TWO,
 } satisfies Record<string, Film>;
 
 export type FilmId = keyof typeof FILMS;
@@ -701,7 +692,6 @@ export interface PaintedCard {
   titleColor?: string;
 }
 
-const CARD = 2 / 3;
 
 export const PAINTED_CARDS = {
   "badger-star": {
@@ -936,6 +926,7 @@ export const PAINTED_CARDS = {
       ],
     },
   },
+  ...CARDS_TWO,
 } satisfies Record<string, PaintedCard>;
 
 export type PaintedCardId = keyof typeof PAINTED_CARDS;

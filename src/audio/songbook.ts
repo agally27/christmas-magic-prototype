@@ -241,6 +241,62 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Purr, purr, cosy and warm,\nsafe inside from the winter storm,\n{N}, {N}, this is for you,\nlittle Christmas mischief too",
     outro: "Curled up warm by the fireside,\nMerry Christmas, {N}",
   },
+  "carol-singers": {
+    timing: [13, 14, 14, 13],
+    intro: "Lanterns swinging down the lane,\nthe carol singers come again",
+    verse: "Up in the attic, a face at the pane,\na little boy hears the old refrain,\non with his coat and his lantern bright,\nout through the door to the snowy night",
+    chorus: "Come and sing, come and sing,\nlet the bells of Christmas ring,\n{N}, {N}, this is for you,\nMerry Christmas, warm and true",
+    outro: "The tree is lit, the village sings,\nMerry Christmas, {N}",
+  },
+  "runaway-letter": {
+    timing: [13, 14, 14, 13],
+    intro: "A letter for Father Christmas,\nsealed with a dot of red",
+    verse: "Whoosh goes the wind and away it flies,\nover the hedges and up to the skies,\na little fox cub sees it go\nand gallops after through the snow",
+    chorus: "Off you go, little letter, fly,\npast the moon and across the sky,\n{N}, {N}, this is for you,\nmay all your Christmas wishes come true",
+    outro: "Posted at last on a starry night,\nMerry Christmas, {N}",
+  },
+  lighthouse: {
+    timing: [12, 14, 14, 14],
+    intro: "Snow on the water, the day is done,\na little boat is still to come",
+    verse: "Up in the tower the old keeper climbs,\nhangs up a wreath for Christmas time,\nhe lights the lamp and the great light turns,\nand out on the sea it burns",
+    chorus: "Light the way home, light the way home,\nno one at Christmas should be alone,\n{N}, {N}, this is for you,\nhome for Christmas, warm and true",
+    outro: "Safe in the harbour, the lanterns glow,\nMerry Christmas, {N}",
+  },
+  "gingerbread-mice": {
+    timing: [11, 14, 15, 14],
+    intro: "The baker's gone, the lights are low,\na little mouse comes through the snow",
+    verse: "Out come the mice with a sweet and a swirl,\nicing the roof in a sugary curl,\ncandy canes and buttons bright,\na tiny candle, a window light",
+    chorus: "Sweet dreams, sweet dreams on Christmas Eve,\na magical night to believe,\n{N}, {N}, this is for you,\nMerry Christmas the whole night through",
+    outro: "Curled up snug, the mice asleep,\nMerry Christmas, {N}",
+  },
+  "mistletoe-mice": {
+    timing: CARD,
+    intro: "Candles glowing, the fire is low,\nup on the mantel two mice go",
+    verse: "One from the left with a scarf of red,\none from the right with a bow on her head,\ntiptoe, tiptoe, slow and shy,\nmeeting where the berries lie",
+    chorus: "Under the mistletoe, nose to nose,\nthat's how a Christmas love story goes,\n{N}, {N}, this is for you,\nall my love the whole year through",
+    outro: "Under the mistletoe,\nMerry Christmas, {N}",
+  },
+  "stable-star": {
+    timing: CARD,
+    intro: "Quiet on the hillside,\nthe snow is falling deep",
+    verse: "A little lamb and a donkey grey\nwait by the stable, warm in the hay,\nthey lift their eyes to the starry sky\nwhere the brightest star shines high",
+    chorus: "Shine on, shine on, little stable star,\nshining for all of us near and far,\n{N}, {N}, this is for you,\npeace and love the whole year through",
+    outro: "Shine on, little star,\nMerry Christmas, {N}",
+  },
+  "snow-squirrel": {
+    timing: CARD,
+    intro: "Morning in the garden,\nthe snow is soft and white",
+    verse: "A little snowman standing there,\nno hat upon his snowy head,\nalong comes squirrel with an acorn cap,\nhop, hop, hop, and on it goes",
+    chorus: "Hooray for the snowman, dapper and neat,\nhooray for the squirrel with the quick little feet,\n{N}, {N}, this is for you,\na little kindness, warm and true",
+    outro: "A hat for the snowman,\nMerry Christmas, {N}",
+  },
+  "wren-wreath": {
+    timing: CARD,
+    intro: "Snow on the doorstep,\nthe evening's turning blue",
+    verse: "Here comes a wren with a berry bright,\nflitting and fluttering in the light,\nshe finds the gap in the holly ring\nand tucks it in, then starts to sing",
+    chorus: "Sing, little wren, at the Christmas door,\nthe wreath is complete, who could ask for more,\n{N}, {N}, this is for you,\nlove and laughter the whole year through",
+    outro: "Sing, little wren,\nMerry Christmas, {N}",
+  },
 };
 
 /** Keeps a name singable and safe to put in lyrics. */

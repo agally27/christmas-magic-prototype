@@ -34,6 +34,14 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | The Skating Pond | `/cards/skating-pond` | Painted card: skaters loop and twirl on a sunset pond by a cottage |
 | Starwatch | `/cards/starwatch` | Painted card: a fox and a hare on a hilltop watch shooting stars over the village |
 | Tinsel Kittens | `/cards/tinsel-kittens` | Painted card: two kittens by the fire, one tangled in tinsel, the other batting a bauble |
+| The Carol Singers | `/films/carol-singers` | Painted film: carol singers cross a snowy village square, a boy watches from his window and runs out with his lantern to sing as the great tree lights up |
+| The Runaway Letter | `/films/runaway-letter` | Painted film: the wind snatches a girl's letter to Father Christmas, and a fox cub chases it over the fields and posts it at nightfall |
+| The Lighthouse Keeper's Christmas | `/films/lighthouse` | Painted film: an old keeper hangs a wreath and lights the great lamp, guiding a little fishing boat home to the harbour |
+| The Gingerbread Mice | `/films/gingerbread-mice` | Painted film: mice slip into the closed bakery, decorate the gingerbread house and fall asleep beside it |
+| Under the Mistletoe | `/cards/mistletoe-mice` | Painted card: two shy mice meet on the mantelpiece and touch noses under the mistletoe |
+| The Stable Star | `/cards/stable-star` | Painted card: a lamb and a donkey by a lantern-lit stable under a shining star |
+| A Hat for the Snowman | `/cards/snow-squirrel` | Painted card: a red squirrel gives a little snowman an acorn-cup hat |
+| The Wren and the Wreath | `/cards/wren-wreath` | Painted card: a wren tucks a holly berry into the door wreath and the lantern lights up |
 
 The storybook cards (`src/cards/storybook/kit.tsx`) play a short story when opened, in a hand-painted style: a brushed, still background layer, inked characters animated with CSS on a layer above, and watercolour paper over both.
 
