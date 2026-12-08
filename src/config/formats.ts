@@ -1,6 +1,6 @@
 import type { GreetingConfig } from "./greeting";
 
-export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes";
+export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
 export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card" }> = {
@@ -20,6 +20,10 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   bauble: { title: "Glass Bauble", path: "/cards/bauble", kind: "card" },
   aurora: { title: "Northern Lights", path: "/cards/aurora", kind: "card" },
   snowflakes: { title: "Paper Snowflakes", path: "/cards/snowflakes", kind: "card" },
+  owls: { title: "The Owls' Carol", path: "/cards/owls", kind: "card" },
+  mouse: { title: "The Mouse's Christmas Eve", path: "/cards/mouse", kind: "card" },
+  fox: { title: "Little Fox's First Snow", path: "/cards/fox", kind: "card" },
+  hedgehog: { title: "Hedgehog's Gift", path: "/cards/hedgehog", kind: "card" },
 };
 
 /** Picture used for link previews and thumbnails, in /public/previews. */

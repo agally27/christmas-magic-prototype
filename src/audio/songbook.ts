@@ -157,6 +157,34 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Snowflakes, snowflakes, falling down,\nevery one is one of a kind,\n{N}, {N}, this is for you,\nthe loveliest you'll find",
     outro: "God Jul and Merry Christmas,\nMerry Christmas, {N}",
   },
+  hedgehog: {
+    timing: CARD,
+    intro: "Through the snow at close of day,\na little hedgehog finds his way",
+    verse: "Pushing a present, red and bright,\ntied with ribbon, wrapped up tight,\na rabbit peeps out from the snow\nto see where all the presents go",
+    chorus: "Little lights on the little tree,\nshining out for you and me,\n{N}, {N}, this is for you,\nwrapped with love the whole year through",
+    outro: "Friends together, snug and warm,\nMerry Christmas, {N}",
+  },
+  fox: {
+    timing: CARD,
+    intro: "Curled up underneath the birch,\na little fox is fast asleep",
+    verse: "Down comes the very first snowflake,\nit lands upon her nose,\na sneeze, a blink, a look around,\nand off the little fox goes",
+    chorus: "Jump into the snow, jump in the snow,\nthe first snow of the year,\n{N}, {N}, this is for you,\nwinter magic's here",
+    outro: "A cap of snow upon her head,\nMerry Christmas, {N}",
+  },
+  mouse: {
+    timing: CARD,
+    intro: "Crackle goes the fire tonight,\nthe house is warm and still",
+    verse: "Out pops a mouse in a little red hat,\nwith a sock no bigger than a thumb,\nshe hangs it up beside the fire,\nand waits for Christmas morning to come",
+    chorus: "Sleep tight, little mouse, sleep tight,\nthere's magic in the air tonight,\n{N}, {N}, this is for you,\nmay all your Christmas dreams come true",
+    outro: "A tiny gift, a tiny sock,\nMerry Christmas, {N}",
+  },
+  owls: {
+    timing: CARD,
+    intro: "High upon a snowy bough,\nbeneath the winter moon",
+    verse: "One by one the owls fly in,\nthe branch dips down with snow,\nthe littlest owl comes tumbling last\nwith a songbook all aglow",
+    chorus: "Hoo-hoo, sing the carol through,\nsinging out the whole night long,\n{N}, {N}, this is for you,\nan owl family's Christmas song",
+    outro: "Under the moon we sing to you,\nMerry Christmas, {N}",
+  },
 };
 
 /** Keeps a name singable and safe to put in lyrics. */

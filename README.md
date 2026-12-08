@@ -22,6 +22,12 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | Glass Bauble | `/cards/bauble` | Flat card: a red glass bauble swings on its ribbon as gold bands and snowflakes draw on |
 | Northern Lights | `/cards/aurora` | Flat card: green and violet aurora ripple over mountains and a red cabin with a smoking chimney |
 | Paper Snowflakes | `/cards/snowflakes` | Flat card: cut-paper snowflakes unfold, turn and drift on Scandinavian red |
+| The Hedgehog's Gift | `/cards/hedgehog` | Storybook card: a hedgehog in a red scarf pushes a present through the snow to a rabbit; the tree lights up |
+| The Fox's First Snow | `/cards/fox` | Storybook card: a sleeping fox is woken by the first snowflake, sneezes, and pounces into a snowdrift |
+| The Mouse's Christmas Eve | `/cards/mouse` | Storybook card: a mouse hangs a tiny stocking by the fire, falls asleep, and finds a gift in it |
+| The Owls' Carol | `/cards/owls` | Storybook card: a family of owls flies in to a moonlit branch and sings a carol together |
+
+The storybook cards (`src/cards/storybook/kit.tsx`) play a short story when opened, in a hand-painted style: a brushed, still background layer, inked characters animated with CSS on a layer above, and watercolour paper over both.
 
 Cards glide in, tilt toward the pointer and turn over on a tap to show the message. The first tap starts the music.
 

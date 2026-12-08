@@ -636,3 +636,43 @@ input[type="range"].volume::-moz-range-thumb {
 .seal {
   animation: seal-pulse 2.4s ease-in-out infinite;
 }
+
+/* ---------------------------------------------------------------------- */
+/* Storybook cards: shared motion. Each card adds its own story keyframes. */
+.storybook .sb,
+.sb-blink,
+.sb-breathe {
+  /* Animated parts turn and scale about their own box, not the card's. */
+  transform-box: fill-box;
+}
+@keyframes sb-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95.5% { transform: scaleY(0.08); }
+}
+.sb-blink {
+  transform-origin: 50% 50%;
+  animation: sb-blink 4.6s ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes sb-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.025, 0.975); }
+}
+.sb-breathe {
+  transform-origin: 50% 100%;
+  animation: sb-breathe var(--dur, 3.2s) ease-in-out var(--delay, 0s) infinite;
+}
+@keyframes sb-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.sb-twinkle {
+  animation: sb-twinkle var(--dur, 1.6s) ease-in-out var(--delay, 0s) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Skip straight to the end of each story, and hold still. */
+  .storybook * {
+    animation-delay: 0s !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

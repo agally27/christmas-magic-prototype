@@ -10,8 +10,12 @@ import { ReindeerBack, ReindeerFront } from "./ReindeerCard";
 import { BaubleBack, BaubleFront } from "./BaubleCard";
 import { AuroraBack, AuroraFront } from "./AuroraCard";
 import { SnowflakeBack, SnowflakeFront } from "./SnowflakeCard";
+import { OwlsBack, OwlsFront } from "./OwlsCard";
+import { MouseBack, MouseFront } from "./MouseCard";
+import { FoxBack, FoxFront } from "./FoxCard";
+import { HedgehogBack, HedgehogFront } from "./HedgehogCard";
 
-export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes";
+export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog";
 
 export interface CardDesign {
   id: CardId;
@@ -125,5 +129,49 @@ export const CARDS: Record<CardId, CardDesign> = {
     envelope: { paper: "#fbf3ea", liner: "#b01f2c", ink: "#b01f2c" },
     Front: SnowflakeFront,
     Back: SnowflakeBack,
+  },
+  hedgehog: {
+    id: "hedgehog",
+    title: "Hedgehog's Gift",
+    tagline: "A hedgehog in a red scarf pushes a present through the snow; a rabbit hops over and the tree lights up.",
+    path: "/cards/hedgehog",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #4a3f72 0%, #241d40 60%, #0f0b1e 100%)",
+    envelope: { paper: "#fbf3e6", liner: "#a8303a", ink: "#6b2a24" },
+    Front: HedgehogFront,
+    Back: HedgehogBack,
+  },
+  fox: {
+    id: "fox",
+    title: "Little Fox's First Snow",
+    tagline: "A sleeping fox cub is woken by the first snowflake, then pounces into a snowdrift.",
+    path: "/cards/fox",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #2a3c6c 0%, #131d3c 60%, #070b1a 100%)",
+    envelope: { paper: "#f7f2ea", liner: "#c0541f", ink: "#7a3412" },
+    Front: FoxFront,
+    Back: FoxBack,
+  },
+  mouse: {
+    id: "mouse",
+    title: "The Mouse's Christmas Eve",
+    tagline: "By a crackling fire, a little mouse hangs up its tiny sock, falls asleep, and a present appears.",
+    path: "/cards/mouse",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 40%, #4a1c18 0%, #26100c 60%, #120604 100%)",
+    envelope: { paper: "#fbf1e2", liner: "#2f6b4a", ink: "#6b2a1e" },
+    Front: MouseFront,
+    Back: MouseBack,
+  },
+  owls: {
+    id: "owls",
+    title: "The Owls' Carol",
+    tagline: "A family of owls sings a carol under the winter moon.",
+    path: "/cards/owls",
+    aspect: 5 / 7,
+    backdrop: "#1a2350",
+    envelope: { paper: "#f4f2ec", liner: "#1c2448", ink: "#1c2448" },
+    Front: OwlsFront,
+    Back: OwlsBack,
   },
 };
