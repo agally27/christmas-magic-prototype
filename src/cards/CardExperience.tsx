@@ -89,8 +89,8 @@ export default function CardExperience({ design: designId }: { design: CardId })
 
   const width =
     design.aspect < 1
-      ? `min(84vw, calc(74svh * ${design.aspect.toFixed(4)}), 470px)`
-      : `min(92vw, calc(64svh * ${design.aspect.toFixed(4)}), 780px)`;
+      ? `min(94vw, calc(84svh * ${design.aspect.toFixed(4)}), 640px)`
+      : `min(96vw, calc(78svh * ${design.aspect.toFixed(4)}), 1100px)`;
 
   return (
     <main className="fixed inset-0 overflow-hidden select-none" style={{ background: design.backdrop }}>
@@ -99,7 +99,7 @@ export default function CardExperience({ design: designId }: { design: CardId })
       {config && <Envelope config={config} theme={design.envelope} phase={envelope} onOpen={openEnvelope} />}
 
       {config && envelope !== "sealed" && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-[4svh] px-4">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-[3svh] px-3">
           <div className="card-enter">
             <div className="card-float" style={{ perspective: "1800px" }}>
               <div

@@ -694,3 +694,17 @@ input[type="range"].volume::-moz-range-thumb {
 .letter-in {
   animation: letter-in 2.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+
+/* The film's closing letter is sized in --u: 1% of a 16:9 picture's width,
+   so it keeps its proportions on any screen, and is larger on portrait phones. */
+.letter-stage {
+  container-type: size;
+}
+.letter-stage > * {
+  --u: min(1cqw, 1.7778cqh);
+}
+@container (orientation: portrait) {
+  .letter-stage > * {
+    --u: 1.9cqw;
+  }
+}

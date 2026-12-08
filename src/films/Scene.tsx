@@ -54,6 +54,67 @@ function camFrame(c: Cam, kw: number): Keyframe {
   return { transform: `translate(${tx.toFixed(3)}%, ${ty.toFixed(3)}%) scale(${c.s})` };
 }
 
+const smooth = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+/** A value along keys at time t, eased roughly as the animation eases it. */
+function along<T extends { t: number; ease?: string }>(keys: T[], t: number, get: (k: T) => number | undefined) {
+  const ks = keys.filter((k) => get(k) !== undefined);
+  if (!ks.length) return undefined;
+  if (t <= ks[0].t) return get(ks[0])!;
+  for (let n = 1; n < ks.length; n++) {
+    const a = ks[n - 1];
+    const b = ks[n];
+    if (t <= b.t) {
+      const u = (t - a.t) / Math.max(b.t - a.t, 1e-6);
+      const e = b.ease === "linear" ? u : smooth(u);
+      return get(a)! + (get(b)! - get(a)!) * e;
+    }
+  }
+  return get(ks[ks.length - 1])!;
+}
+
+/**
+ * On a narrow screen only a slice of the painting fits, so the camera is
+ * nudged to keep the lead character in view. Where the painted camera
+ * already shows them it is left alone, so wide screens see the shot as
+ * composed.
+ */
+function followCam(shot: Shot, kw: number): Cam[] {
+  const actors = shot.actors ?? [];
+  if (!actors.length || kw >= 0.95) return shot.cam;
+  let leads: { t: number; i: number }[];
+  if (Array.isArray(shot.lead)) leads = shot.lead;
+  else if (typeof shot.lead === "number") leads = [{ t: 0, i: shot.lead }];
+  else {
+    const travel = actors.map((a) => {
+      const xs = a.keys.map((k) => k.x).filter((x): x is number => x !== undefined);
+      return xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
+    });
+    leads = [{ t: 0, i: travel.indexOf(Math.max(...travel)) }];
+  }
+  const xOf = (i: number, t: number) => along(actors[i].keys, t, (k) => k.x) ?? 50;
+  const BLEND = 1.6;
+  const times = new Set<number>();
+  for (let t = 0; t < shot.dur; t += 0.25) times.add(Math.round(t * 100) / 100);
+  shot.cam.forEach((c) => times.add(c.t));
+  times.add(shot.dur);
+  return [...times]
+    .sort((a, b) => a - b)
+    .map((t) => {
+      const c = { x: along(shot.cam, t, (k) => k.x)!, y: along(shot.cam, t, (k) => k.y)!, s: along(shot.cam, t, (k) => k.s)! };
+      let n = 0;
+      while (n + 1 < leads.length && leads[n + 1].t <= t) n++;
+      let ax = xOf(leads[n].i, t);
+      if (n > 0 && t - leads[n].t < BLEND) {
+        const from = xOf(leads[n - 1].i, t);
+        ax = from + (ax - from) * smooth((t - leads[n].t) / BLEND);
+      }
+      // Keep the lead within the middle half of what is visible.
+      const lim = ((50 * kw) / c.s) * 0.5;
+      return { t, y: c.y, s: c.s, x: Math.min(ax + lim, Math.max(ax - lim, c.x)), ease: "linear" };
+    });
+}
+
 /** The pose shown at each moment, as a list of changes. */
 function poseChanges(actor: Actor) {
   const out: { t: number; i: number }[] = [{ t: 0, i: 0 }];
@@ -85,16 +146,27 @@ export function Scene({ shots, aspect, delay = 0, paper = true }: { shots: Shot[
     if (el) specs.current.set(el, list);
   };
 
+  // When the frame changes shape (a phone turned sideways), the camera
+  // keyframes are rebuilt and picked up where the film had got to.
+  const startedAt = useRef<number | null>(null);
   useEffect(() => {
+    const now = performance.now();
+    startedAt.current ??= now;
+    const elapsed = now - startedAt.current;
     const anims: Animation[] = [];
     for (const [el, list] of specs.current) {
-      if (!el.isConnected) continue;
+      if (!el.isConnected) {
+        specs.current.delete(el);
+        continue;
+      }
       for (const s of list) {
-        anims.push(el.animate(s.kf, { ...s.timing, delay: (Number(s.timing.delay) || 0) + ms(delay) }));
+        const a = el.animate(s.kf, { ...s.timing, delay: (Number(s.timing.delay) || 0) + ms(delay) });
+        if (elapsed > 0) a.currentTime = elapsed;
+        anims.push(a);
       }
     }
     return () => anims.forEach((a) => a.cancel());
-  }, [delay]);
+  }, [delay, aspect]);
 
   return (
     <div className="absolute inset-0 overflow-clip bg-black" style={{ containerType: "inline-size" }}>
@@ -110,7 +182,7 @@ export function Scene({ shots, aspect, delay = 0, paper = true }: { shots: Shot[
             : [{ opacity: 0 }, { opacity: 1, offset: fade / shot.dur }, { opacity: 1, offset: 0.9999 }, { opacity: 0 }],
           timing: { delay: ms(at), duration: ms(last ? Math.max(fade, 0.001) : shot.dur), fill: "both", easing: "linear" },
         };
-        const cam = shot.cam.length ? shot.cam : [{ t: 0, x: 50, y: 50, s: 1 }];
+        const cam = shot.cam.length ? followCam(shot, kw) : [{ t: 0, x: 50, y: 50, s: 1 }];
         return (
           <div key={si} ref={reg(vis)} className="absolute inset-0 overflow-clip" style={{ opacity: 0, zIndex: si }}>
             <div

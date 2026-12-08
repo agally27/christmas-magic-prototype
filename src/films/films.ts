@@ -197,6 +197,7 @@ const lostMitten: Film = {
   shots: [
     {
       bg: p("mitten/green"),
+      lead: [{ t: 0, i: 0 }, { t: 4, i: 1 }],
       dur: 15,
       fade: 1.6,
       snow: 0.4,
@@ -232,6 +233,7 @@ const lostMitten: Film = {
     },
     {
       bg: p("mitten/pond"),
+      lead: 2,
       aspect: PAN,
       dur: 15,
       fade: 1.5,
@@ -311,6 +313,7 @@ const lostMitten: Film = {
     },
     {
       bg: p("mitten/door"),
+      lead: [{ t: 0, i: 1 }, { t: 6.4, i: 0 }],
       swaps: [{ src: p("mitten/door-open"), at: 6, fade: 1 }],
       dur: 17,
       fade: 1.5,
@@ -424,6 +427,7 @@ const toyshop: Film = {
     },
     {
       bg: p("toyshop/display-clear"),
+      lead: [{ t: 0, i: 2 }, { t: 3.4, i: 1 }, { t: 6, i: 0 }, { t: 13, i: 3 }, { t: 30, i: 4 }],
       swaps: [
         { src: p("toyshop/display-decorated"), at: 14.5, fade: 1.6 },
         { src: p("toyshop/display-nostar"), at: 21.5, fade: 0.25 },
@@ -630,6 +634,7 @@ const sleighRide: Film = {
     },
     {
       bg: p("sleigh/cottage"),
+      lead: [{ t: 0, i: 1 }, { t: 7.5, i: 0 }],
       swaps: [{ src: p("sleigh/cottage-open"), at: 7.5, fade: 0.9 }],
       dur: 26,
       fade: 1.6,

@@ -36,6 +36,10 @@ export default function FilmExperience({ film: filmId }: { film: FilmId }) {
   const [ended, setEnded] = useState(false);
   const images = useMemo(() => imagesOf(film.shots), [film]);
   const length = useMemo(() => filmLength(film.shots), [film]);
+  const aspect = useScreenAspect();
+  // Up to 16:9 the picture fills the screen and the camera crops the sides of
+  // the painting; on wider screens it fills the width and crops top and bottom.
+  const wide = aspect > 16 / 9;
 
   useEffect(() => {
     let cancelled = false;
@@ -93,16 +97,16 @@ export default function FilmExperience({ film: filmId }: { film: FilmId }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={film.shots[0].bg} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl" />
 
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="relative w-full overflow-clip shadow-[0_20px_80px_rgba(0,0,0,0.6)] sm:rounded-md" style={{ maxWidth: "calc(100svh * 16 / 9)", aspectRatio: "16 / 9" }}>
+      <div className="absolute inset-0 overflow-clip">
+        <div className={wide ? "absolute inset-x-0 top-1/2 aspect-video -translate-y-1/2" : "absolute inset-0"}>
           {run > 0 ? (
-            <Scene key={run} shots={film.shots} aspect={16 / 9} />
+            <Scene key={run} shots={film.shots} aspect={wide ? 16 / 9 : aspect} />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={film.shots[0].bg} alt="" className="absolute inset-0 h-full w-full object-cover" />
           )}
-          {config && ended && <Letter config={config} />}
         </div>
+        {config && ended && <Letter config={config} />}
       </div>
 
       {config && run === 0 && (
@@ -156,20 +160,32 @@ export default function FilmExperience({ film: filmId }: { film: FilmId }) {
   );
 }
 
+/** Width / height of the screen, kept up to date as it turns or resizes. */
+function useScreenAspect() {
+  const [aspect, setAspect] = useState(16 / 9);
+  useEffect(() => {
+    const read = () => setAspect(window.innerWidth / Math.max(window.innerHeight, 1));
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  return aspect;
+}
+
 /** The message, on a cream card laid over the final painting. */
 function Letter({ config }: { config: GreetingConfig }) {
   const lines = config.message.split("\n");
   return (
-    <div className="absolute inset-0 z-[60] flex items-center justify-center p-[3%]" style={{ containerType: "inline-size" }}>
-      <div className="letter-in relative w-[min(62cqw,100%)] rounded-[0.6cqw] bg-[#fbf5e8] px-[5cqw] py-[3.2cqw] text-center text-[#4a2a1c] shadow-[0_2cqw_6cqw_rgba(30,15,5,0.55)]">
-        <div className="pointer-events-none absolute inset-[1cqw] rounded-[0.4cqw] border border-[#b8323a]/35" />
-        <p className="font-script leading-none text-[#b8323a]" style={{ fontSize: "5.4cqw" }}>
+    <div className="letter-stage absolute inset-0 z-[60] flex items-center justify-center p-[3%]">
+      <div className="letter-in relative w-[min(calc(var(--u)*62),94cqw)] rounded-[calc(var(--u)*0.6)] bg-[#fbf5e8] px-[calc(var(--u)*5)] py-[calc(var(--u)*3.2)] text-center text-[#4a2a1c] shadow-[0_calc(var(--u)*2)_calc(var(--u)*6)_rgba(30,15,5,0.55)]">
+        <div className="pointer-events-none absolute inset-[calc(var(--u)*1)] rounded-[calc(var(--u)*0.4)] border border-[#b8323a]/35" />
+        <p className="font-script leading-none text-[#b8323a]" style={{ fontSize: "calc(var(--u) * 5.4)" }}>
           Merry Christmas
         </p>
-        <p className="mt-[1.6cqw] font-script leading-tight text-[#6b2a1e]" style={{ fontSize: nameSize(`Dear ${config.recipientName},`, 3.6, 22) }}>
+        <p className="mt-[calc(var(--u)*1.6)] font-script leading-tight text-[#6b2a1e]" style={{ fontSize: nameSize(`Dear ${config.recipientName},`, 3.6, 22).replace(/([\d.]+)cqw/, "calc(var(--u) * $1)") }}>
           Dear {config.recipientName},
         </p>
-        <p className="mt-[1.2cqw] font-serif text-[2.2cqw] leading-[1.5] italic">
+        <p className="mt-[calc(var(--u)*1.2)] font-serif text-[length:calc(var(--u)*2.2)] leading-[1.5] italic">
           {lines.map((l, i) => (
             <Fragment key={i}>
               {l}
@@ -177,10 +193,10 @@ function Letter({ config }: { config: GreetingConfig }) {
             </Fragment>
           ))}
         </p>
-        <p className="mt-[1.6cqw] font-serif text-[1.9cqw] italic text-[#6b4a3a]">
-          With love, <span className="font-script text-[3.2cqw] not-italic text-[#b8323a]">{config.senderName}</span>
+        <p className="mt-[calc(var(--u)*1.6)] font-serif text-[length:calc(var(--u)*1.9)] italic text-[#6b4a3a]">
+          With love, <span className="font-script text-[length:calc(var(--u)*3.2)] not-italic text-[#b8323a]">{config.senderName}</span>
         </p>
-        {config.subtitle && <p className="mt-[1.2cqw] font-sans text-[1.15cqw] tracking-[0.3em] text-[#8a6a5a] uppercase">{config.subtitle}</p>}
+        {config.subtitle && <p className="mt-[calc(var(--u)*1.2)] font-sans text-[length:calc(var(--u)*1.15)] tracking-[0.3em] text-[#8a6a5a] uppercase">{config.subtitle}</p>}
       </div>
     </div>
   );

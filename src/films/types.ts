@@ -99,6 +99,13 @@ export interface Shot {
   /** Crossfade from the previous shot, in seconds. */
   fade?: number;
   cam: Cam[];
+  /**
+   * Who the story is about, as an index into `actors`, or a list of
+   * `{ t, i }` when it moves from one character to another. On narrow
+   * screens (a phone held upright) the camera follows them.
+   * Defaults to the character who travels furthest.
+   */
+  lead?: number | { t: number; i: number }[];
   actors?: Actor[];
   glows?: Glow[];
   sparkles?: Sparkle[];
