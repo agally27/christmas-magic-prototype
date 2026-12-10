@@ -1,6 +1,7 @@
 import type { Film, Shot } from "./types";
 import { CARD, FAIRY, FIRE, p, PAN, twinkles, WARM } from "./paint";
 import { CARDS_TWO, FILMS_TWO } from "./films2";
+import { FILMS_THREE } from "./films3";
 
 /**
  * The painted films: original storybook stories, hand-painted backgrounds
@@ -675,6 +676,7 @@ export const FILMS = {
   toyshop,
   "sleigh-ride": sleighRide,
   ...FILMS_TWO,
+  ...FILMS_THREE,
 } satisfies Record<string, Film>;
 
 export type FilmId = keyof typeof FILMS;

@@ -297,6 +297,13 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Sing, little wren, at the Christmas door,\nthe wreath is complete, who could ask for more,\n{N}, {N}, this is for you,\nlove and laughter the whole year through",
     outro: "Sing, little wren,\nMerry Christmas, {N}",
   },
+  "pub-crawl": {
+    timing: [12, 15, 14, 14],
+    intro: "Yo! It's Christmas Eve, the snow's coming down,\nfour fine fellas out on the town",
+    verse: "One is fat and one is thin,\none is tall with a whiskered chin,\nin through the door and out they come,\npub to pub, having fun",
+    chorus: "Jingle jingle, pub to pub,\nraise a glass with the Christmas club,\nho ho ho and a hip hip hooray,\nwe rock the street on Christmas Day",
+    outro: "Hold up, hold up, where's number four?\nWhere's {N}? Where's {N}?\nMerry Christmas, {N}!",
+  },
 };
 
 /** Keeps a name singable and safe to put in lyrics. */

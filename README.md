@@ -42,6 +42,7 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | The Stable Star | `/cards/stable-star` | Painted card: a lamb and a donkey by a lantern-lit stable under a shining star |
 | A Hat for the Snowman | `/cards/snow-squirrel` | Painted card: a red squirrel gives a little snowman an acorn-cup hat |
 | The Wren and the Wreath | `/cards/wren-wreath` | Painted card: a wren tucks a holly berry into the door wreath and the lantern lights up |
+| The Christmas Pub Crawl | `/films/pub-crawl` | Painted film: four gentlemen in their finest (one stout, one thin, one tall, one short) go from pub to pub down an old cobbled street, merrier each time, until the last pub, where Dan has gone missing |
 
 The storybook cards (`src/cards/storybook/kit.tsx`) play a short story when opened, in a hand-painted style: a brushed, still background layer, inked characters animated with CSS on a layer above, and watercolour paper over both.
 
