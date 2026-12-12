@@ -3,7 +3,8 @@ import type { GreetingConfig } from "./greeting";
 export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "carol-singers" | "runaway-letter" | "lighthouse" | "gingerbread-mice" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "pub-crawl";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
-export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card" }> = {
+/** `hidden` formats still play from their link but are not offered in the studio. */
+export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card"; hidden?: boolean }> = {
   village: { title: "Winter Village", path: "/village", kind: "world" },
   lanterns: { title: "Lantern Night", path: "/lanterns", kind: "world" },
   "snow-globe": { title: "Snow Globe", path: "/snow-globe", kind: "world" },
@@ -39,7 +40,7 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   "mistletoe-mice": { title: "Under the Mistletoe", path: "/cards/mistletoe-mice", kind: "card" },
   "stable-star": { title: "The Stable Star", path: "/cards/stable-star", kind: "card" },
   "snow-squirrel": { title: "A Hat for the Snowman", path: "/cards/snow-squirrel", kind: "card" },
-  "pub-crawl": { title: "The Christmas Pub Crawl", path: "/films/pub-crawl", kind: "world" },
+  "pub-crawl": { title: "The Christmas Pub Crawl", path: "/films/pub-crawl", kind: "world", hidden: true },
   "wren-wreath": { title: "The Wren and the Wreath", path: "/cards/wren-wreath", kind: "card" },
 };
 

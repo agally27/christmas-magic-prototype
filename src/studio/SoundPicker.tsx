@@ -416,7 +416,7 @@ function VoiceMessage({
 }
 
 /** Scenes to write a song for. */
-const SONG_SCENES = (Object.keys(FORMATS) as FormatId[]).map((id) => ({ id, title: FORMATS[id].title, kind: FORMATS[id].kind }));
+const SONG_SCENES = (Object.keys(FORMATS) as FormatId[]).filter((id) => !FORMATS[id].hidden).map((id) => ({ id, title: FORMATS[id].title, kind: FORMATS[id].kind }));
 
 function OwnSong({
   value,
