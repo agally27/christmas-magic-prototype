@@ -8,7 +8,7 @@ import { CustomAudio, TrackPicker } from "./SoundPicker";
 import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
 import { FILMS } from "@/films/films";
-import { FORMATS } from "@/config/formats";
+import { FORMATS, type FormatId } from "@/config/formats";
 
 const STORAGE_KEY = "christmas-magic:studio";
 
@@ -86,7 +86,7 @@ const cardFormat = (c: CardDesign): Format => ({
 
 // Hand-painted films and cards, in the style of a traditional e-card.
 const PAINTED_FORMATS: Format[] = [
-  ...Object.values(FILMS).filter((f) => !FORMATS[f.id].hidden).map((f) => ({ id: f.id, title: f.title, tagline: f.tagline, path: `/films/${f.id}`, kind: "world" as const })),
+  ...Object.values(FILMS).filter((f) => !FORMATS[f.id as FormatId].hidden).map((f) => ({ id: f.id, title: f.title, tagline: f.tagline, path: `/films/${f.id}`, kind: "world" as const })),
   ...Object.values(CARDS).filter((c) => c.painted).map(cardFormat),
 ];
 
