@@ -43,6 +43,7 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | The Stable Star | `/cards/stable-star` | Painted card: a lamb and a donkey by a lantern-lit stable under a shining star |
 | A Hat for the Snowman | `/cards/snow-squirrel` | Painted card: a red squirrel gives a little snowman an acorn-cup hat |
 | The Wren and the Wreath | `/cards/wren-wreath` | Painted card: a wren tucks a holly berry into the door wreath and the lantern lights up |
+| Lights in the Snow | `/cards/village-lights` | Painted card: a village gathers round its tree on the green; a young family and an old couple arrive along the snowy lane as the lights come on, with a wish of love and hope for the New Year |
 | The Star Over the Lake | `/films/frozen-lake` | Painted film about faith at Christmas: a grandmother and granddaughter walk a frozen lake at dusk on Christmas Eve, see the first star rise over the village spire, and join the villagers at church as the windows light up |
 | The Christmas Pub Crawl | `/films/pub-crawl` | Painted film: four gentlemen in their finest (one stout, one thin, one tall, one short) go from pub to pub down an old cobbled street, merrier each time, until the last pub, where Dan has gone missing. Hidden from the studio; plays from its link only |
 

@@ -29,11 +29,13 @@ import {
   StableFront,
   StarwatchBack,
   StarwatchFront,
+  VillageLightsBack,
+  VillageLightsFront,
   WrenBack,
   WrenFront,
 } from "./PaintedCards";
 
-export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath";
+export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "village-lights";
 
 export interface CardDesign {
   id: CardId;
@@ -307,6 +309,20 @@ export const CARDS: Record<CardId, CardDesign> = {
     Back: WrenBack,
     song: { src: "/audio/painted/songs/wren-wreath.mp3", title: "Sing, Little Wren" },
     score: { src: "/audio/painted/wren.mp3", title: "The Wren and the Wreath" },
+    painted: true,
+  },
+  "village-lights": {
+    id: "village-lights",
+    title: "Lights in the Snow",
+    tagline: "A village gathers round its tree on the green, and the lights come on through the falling snow.",
+    path: "/cards/village-lights",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #1c2444 0%, #0a0a14 100%)",
+    envelope: { paper: "#f6f1e6", liner: "#22356b", ink: "#3b2a1c" },
+    Front: VillageLightsFront,
+    Back: VillageLightsBack,
+    song: { src: "/audio/painted/songs/village-lights.mp3", title: "Hope for the New Year" },
+    score: { src: "/audio/painted/village-lights.mp3", title: "Lights in the Snow" },
     painted: true,
   },
 };

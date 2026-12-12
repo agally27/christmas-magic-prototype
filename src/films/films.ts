@@ -1,6 +1,7 @@
 import type { Film, Shot } from "./types";
 import { CARD, FAIRY, FIRE, p, PAN, twinkles, WARM } from "./paint";
 import { CARDS_TWO, FILMS_TWO } from "./films2";
+import { CARDS_THREE } from "./cards3";
 import { FILMS_THREE } from "./films3";
 
 /**
@@ -692,6 +693,8 @@ export interface PaintedCard {
   /** When "Merry Christmas" and the name appear, in seconds after the card appears. */
   titleAt: number;
   titleColor?: string;
+  /** A short line under the name, e.g. a wish for the new year. */
+  line?: string;
 }
 
 
@@ -929,6 +932,7 @@ export const PAINTED_CARDS = {
     },
   },
   ...CARDS_TWO,
+  ...CARDS_THREE,
 } satisfies Record<string, PaintedCard>;
 
 export type PaintedCardId = keyof typeof PAINTED_CARDS;

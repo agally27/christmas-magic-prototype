@@ -69,6 +69,7 @@ export function StoryTitle({
   color = "#fff7e6",
   kickerColor = "#ffe2a8",
   glow = "rgba(40,20,10,0.5)",
+  line,
 }: {
   name: string;
   at: number;
@@ -77,6 +78,8 @@ export function StoryTitle({
   color?: string;
   kickerColor?: string;
   glow?: string;
+  /** An optional line under the name. */
+  line?: string;
 }) {
   const style = (delay: number): CSSProperties => ({ ["--delay" as string]: `${delay}s`, ["--dur" as string]: "2.2s" });
   return (
@@ -90,6 +93,11 @@ export function StoryTitle({
       >
         {name}
       </p>
+      {line && (
+        <p className="fade-in mt-[1cqw] font-serif text-[4.2cqw] tracking-[0.06em] italic" style={{ ...style(at + 1.6), color: kickerColor, textShadow: `0 2px 10px ${glow}` }}>
+          {line}
+        </p>
+      )}
     </div>
   );
 }

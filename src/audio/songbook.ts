@@ -304,6 +304,13 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Sing, little wren, at the Christmas door,\nthe wreath is complete, who could ask for more,\n{N}, {N}, this is for you,\nlove and laughter the whole year through",
     outro: "Sing, little wren,\nMerry Christmas, {N}",
   },
+  "village-lights": {
+    timing: CARD,
+    intro: "Snow is falling on the green,\nthe village gathers round",
+    verse: "Lanterns glowing, hand in hand,\nold and young together stand,\nthe lights come on across the snow,\nand every face is all aglow",
+    chorus: "Here's to love, here's to hope,\nhere's to a bright New Year,\n{N}, {N}, this is for you,\nwith all of those you hold dear",
+    outro: "Love and hope for the New Year,\nMerry Christmas, {N}",
+  },
   "pub-crawl": {
     timing: [12, 15, 14, 14],
     intro: "Yo! It's Christmas Eve, the snow's coming down,\nfour fine fellas out on the town",
