@@ -304,6 +304,13 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Jingle jingle, pub to pub,\nraise a glass with the Christmas club,\nho ho ho and a hip hip hooray,\nwe rock the street on Christmas Day",
     outro: "Hold up, hold up, where's number four?\nWhere's {N}? Where's {N}?\nMerry Christmas, {N}!",
   },
+  "frozen-lake": {
+    timing: [12, 14, 16, 14],
+    intro: "Snow on the water, the lake lies still,\nthe village is waiting beyond the hill",
+    verse: "Grandma and I on the frozen shore,\na lantern to light us, as long before,\nthe first star rises above the spire,\nshining for all like a gentle fire",
+    chorus: "Keep the faith, keep the light,\nhold it close this holy night,\n{N}, {N}, this is for you,\nlove and peace the whole year through",
+    outro: "The star still shines on Christmas Eve,\nMerry Christmas, {N}",
+  },
 };
 
 /** Keeps a name singable and safe to put in lyrics. */
