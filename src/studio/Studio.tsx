@@ -67,6 +67,13 @@ const WORLD_FORMATS: Format[] = [
     kind: "world",
   },
   {
+    id: "ice-rink",
+    title: "Meet on the Ice",
+    tagline: "Two strangers on a town-square ice rink, a near miss, and a twirl beneath the tree.",
+    path: "/ice-rink",
+    kind: "world",
+  },
+  {
     id: "gift",
     title: "The Gift",
     tagline: "A present in the snow unties itself and opens in a fountain of golden light.",
