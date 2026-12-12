@@ -332,6 +332,13 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Keep the faith, keep the light,\nhold it close this holy night,\n{N}, {N}, this is for you,\nlove and peace the whole year through",
     outro: "The star still shines on Christmas Eve,\nMerry Christmas, {N}",
   },
+  "snow-friend": {
+    timing: [14, 18, 16, 16],
+    intro: "Roll the snow and pat it round,\na friend is waiting to be found",
+    verse: "A carrot nose, a bobble hat,\na scarf of red and white,\nand when the moon came over the hill\nhe waved to me that night",
+    chorus: "Fly with me tonight,\nover the rooftops, over the snow,\n{N}, {N}, this is for you,\nhold my hand and off we go",
+    outro: "Morning comes, my friend is here,\nMerry Christmas, {N}",
+  },
 };
 
 /** Keeps a name singable and safe to put in lyrics. */

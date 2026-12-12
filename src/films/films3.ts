@@ -406,7 +406,260 @@ const frozenLake: Film = {
   ],
 };
 
+/*
+ * The Snow Friend: a boy builds a snowman one winter afternoon; that night
+ * it comes alive, takes his hand and flies him over the village under the
+ * moon, and at dawn he runs out to hug his friend.
+ */
+const STAGES = [p("snow/snow-base"), p("snow/snow-body"), p("snow/snowman"), p("snow/snowman-wave")];
+const MOON = "rgba(225,235,255,0.55)";
+const snowFriend: Film = {
+  id: "snow-friend",
+  title: "The Snow Friend",
+  tagline: "A boy builds a snowman one winter afternoon, and that night it comes alive and flies him over the snowy village.",
+  song: "/audio/painted/songs/snow-friend.mp3",
+  songTitle: "Fly With Me Tonight",
+  score: "/audio/painted/snowfriend.mp3",
+  scoreTitle: "The Snow Friend",
+  backdrop: "#1d2546",
+  greetingLead: 11,
+  shots: [
+    {
+      // Afternoon: he rolls a big snowball across the lawn and builds his snowman.
+      bg: p("snow/garden"),
+      dur: 18,
+      snow: 0.08,
+      rays: 0.35,
+      cam: [
+        { t: 0, x: 40, y: 55, s: 1 },
+        { t: 6, x: 52, y: 62, s: 1.25 },
+        { t: 12, x: 58, y: 60, s: 1.45 },
+        { t: 18, x: 56, y: 58, s: 1.4 },
+      ],
+      lead: [
+        { t: 0, i: 0 },
+        { t: 6, i: 1 },
+      ],
+      glows: [{ x: 9.5, y: 32, r: 5, color: WARM, mode: "flicker" }],
+      sparkles: [{ x: 62, y: 62, at: 10.4, spread: 6, count: 18, color: "#ffffff" }],
+      actors: [
+        {
+          src: [p("snow/boy-roll"), p("snow/boy-roll-b")],
+          w: 26,
+          shadow: true,
+          keys: [
+            { t: 0, x: 4, y: 92 },
+            { t: 5.2, x: 56, y: 90, o: 1, ease: "ease-out" },
+            { t: 5.8, o: 0 },
+          ],
+          poses: [{ t: 0, cycle: [0, 1], fps: 2.4, until: 5.2 }],
+          bob: [[0.6, 0.42, 0, 5.2]],
+        },
+        {
+          src: STAGES,
+          w: 14,
+          shadow: true,
+          keys: [
+            { t: 0, x: 62, y: 90, o: 0 },
+            { t: 5.2, o: 0 },
+            { t: 5.8, o: 1 },
+          ],
+          poses: [
+            { t: 0, i: 0 },
+            { t: 7.6, i: 1 },
+            { t: 10.4, i: 2 },
+          ],
+        },
+        {
+          src: p("snow/boy-admire"),
+          w: 9.5,
+          shadow: true,
+          keys: [
+            { t: 0, x: 47, y: 91, o: 0 },
+            { t: 5.4, o: 0 },
+            { t: 6, o: 1 },
+            { t: 9, x: 49 },
+            { t: 11, x: 50, y: 91.5 },
+          ],
+          bob: [[1.5, 0.5, 11, 13]],
+        },
+      ],
+    },
+    {
+      // Night: he creeps out in his dressing gown; the snowman waves, takes his hand, and up they go.
+      bg: p("snow/garden-night"),
+      dur: 24,
+      fade: 1.6,
+      snow: 0.12,
+      tint: "rgba(30,50,110,0.12)",
+      cam: [
+        { t: 0, x: 50, y: 45, s: 1 },
+        { t: 5, x: 50, y: 60, s: 1.3 },
+        { t: 10, x: 58, y: 58, s: 1.5 },
+        { t: 15, x: 54, y: 52, s: 1.35 },
+        { t: 22, x: 52, y: 22, s: 1.3 },
+      ],
+      lead: [
+        { t: 0, i: 0 },
+        { t: 3, i: 1 },
+        { t: 6.5, i: 0 },
+        { t: 10, i: 1 },
+        { t: 14, i: 2 },
+      ],
+      glows: [
+        { x: 49.5, y: 13, r: 9, color: MOON, mode: "pulse" },
+        { x: 9.5, y: 32, r: 6, color: WARM, mode: "flicker" },
+        { x: 22, y: 30, r: 4, color: "rgba(255,200,120,0.4)", mode: "flicker", at: 2, fade: 1 },
+        ...twinkles([[8, 8], [18, 4], [30, 10], [38, 5], [64, 6], [74, 12], [86, 5], [94, 10]], 0.5, "rgba(255,255,240,0.95)"),
+      ],
+      sparkles: [
+        { x: 62, y: 62, at: 7.2, spread: 6, count: 22, color: "#ffffff" },
+        { x: 54, y: 70, at: 13.4, spread: 7, count: 24 },
+        { x: 54, y: 40, at: 17, spread: 6, count: 16, color: "#ffffff" },
+      ],
+      actors: [
+        {
+          src: STAGES,
+          w: 14,
+          shadow: true,
+          keys: [
+            { t: 0, x: 62, y: 90, o: 1 },
+            { t: 12.8, o: 1 },
+            { t: 13.4, o: 0 },
+          ],
+          poses: [
+            { t: 0, i: 2 },
+            { t: 7.4, i: 3 },
+          ],
+          sway: [0, 1],
+        },
+        {
+          src: p("snow/boy-pj"),
+          w: 10.5,
+          shadow: true,
+          keys: [
+            { t: 0, x: 23, y: 74, s: 0.75, o: 0 },
+            { t: 2.4, o: 0 },
+            { t: 3.2, o: 1 },
+            { t: 8, x: 46, y: 91, s: 1 },
+            { t: 12.8, o: 1 },
+            { t: 13.4, o: 0 },
+          ],
+          bob: [[1.2, 0.45, 3.2, 8]],
+        },
+        {
+          src: p("snow/takeoff"),
+          w: 18,
+          keys: [
+            { t: 0, x: 54, y: 91, o: 0 },
+            { t: 12.8, o: 0 },
+            { t: 13.4, o: 1 },
+            { t: 15, y: 86 },
+            { t: 22, x: 56, y: 18, s: 0.65, ease: "ease-in" },
+            { t: 24, x: 58, y: -10, s: 0.5 },
+          ],
+          bob: [[1, 1.4, 13.4, 24]],
+        },
+      ],
+    },
+    {
+      // Over the rooftops: past the church spire and across the river, under the moon.
+      bg: p("snow/sky-pan"),
+      aspect: PAN,
+      dur: 22,
+      fade: 1.4,
+      snow: 0.08,
+      cam: [
+        { t: 0, x: 18, y: 45, s: 1.1 },
+        { t: 22, x: 80, y: 42, s: 1.1, ease: "linear" },
+      ],
+      lead: 0,
+      glows: [
+        { x: 85, y: 18, r: 7, color: MOON, mode: "pulse" },
+        { x: 26.5, y: 52, r: 3, color: WARM, mode: "flicker" },
+        { x: 54, y: 82, r: 4, color: "rgba(255,200,120,0.3)", mode: "flicker" },
+        ...twinkles([[6, 10], [14, 22], [22, 6], [33, 14], [41, 4], [48, 20], [57, 8], [65, 16], [72, 5], [92, 10], [97, 24]], 0.45, "rgba(255,255,240,0.95)"),
+      ],
+      sparkles: [
+        { x: 30, y: 30, at: 5, spread: 4, count: 12, color: "#ffffff" },
+        { x: 60, y: 24, at: 13, spread: 4, count: 12, color: "#ffffff" },
+      ],
+      actors: [
+        {
+          src: p("snow/fly"),
+          w: 18,
+          keys: [
+            { t: 0, x: 2, y: 46, r: -6 },
+            { t: 7, x: 30, y: 30, r: -10 },
+            { t: 12, x: 50, y: 34, r: 2 },
+            { t: 17, x: 68, y: 26, r: -8 },
+            { t: 22, x: 96, y: 22, r: -4, ease: "ease-in" },
+          ],
+          bob: [[3, 2.2, 0, 22]],
+          origin: "50% 50%",
+        },
+      ],
+    },
+    {
+      // Dawn: he runs out to his friend and hugs him tight.
+      bg: p("snow/garden-dawn"),
+      dur: 20,
+      fade: 1.8,
+      snow: 0.04,
+      rays: 0.4,
+      cam: [
+        { t: 0, x: 50, y: 50, s: 1 },
+        { t: 7, x: 58, y: 62, s: 1.4 },
+        { t: 20, x: 54, y: 58, s: 1.25 },
+      ],
+      lead: 0,
+      glows: [
+        { x: 82, y: 33, r: 10, color: "rgba(255,200,150,0.45)", mode: "pulse" },
+        { x: 9.5, y: 32, r: 5, color: WARM, mode: "flicker" },
+      ],
+      sparkles: [{ x: 60, y: 66, at: 4.4, spread: 6, count: 16 }],
+      actors: [
+        {
+          src: p("snow/hug"),
+          w: 14.5,
+          shadow: true,
+          keys: [
+            { t: 0, x: 59, y: 90, o: 0 },
+            { t: 3, o: 0 },
+            { t: 4.2, o: 1 },
+          ],
+          sway: [0.8, 2.4],
+        },
+        {
+          src: STAGES,
+          w: 14,
+          shadow: true,
+          keys: [
+            { t: 0, x: 62, y: 90, o: 1 },
+            { t: 3.4, o: 1 },
+            { t: 4.2, o: 0 },
+          ],
+          poses: [{ t: 0, i: 2 }],
+        },
+        {
+          src: p("snow/boy-pj"),
+          w: 10.5,
+          shadow: true,
+          keys: [
+            { t: 0, x: 22, y: 76, s: 0.75, o: 0 },
+            { t: 0.6, o: 1 },
+            { t: 3.4, x: 52, y: 91, s: 1, o: 1, ease: "linear" },
+            { t: 4.2, o: 0 },
+          ],
+          bob: [[2, 0.32, 0.6, 3.4]],
+        },
+      ],
+    },
+  ],
+};
+
 export const FILMS_THREE = {
   "pub-crawl": pubCrawl,
   "frozen-lake": frozenLake,
+  "snow-friend": snowFriend,
 };

@@ -46,6 +46,7 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | Lights in the Snow | `/cards/village-lights` | Painted card: a village gathers round its tree on the green; a young family and an old couple arrive along the snowy lane as the lights come on, with a wish of love and hope for the New Year |
 | Home for Christmas | `/cards/home-station` | Painted card: a steam train stands at a snowy country station; a traveller walks along the platform to his wife and little girl and they meet in a hug |
 | The Star Over the Lake | `/films/frozen-lake` | Painted film about faith at Christmas: a grandmother and granddaughter walk a frozen lake at dusk on Christmas Eve, see the first star rise over the village spire, and join the villagers at church as the windows light up |
+| The Snow Friend | `/films/snow-friend` | Painted film: a boy builds a snowman one winter afternoon; that night it comes alive, takes his hand and flies him over the snowy village under the moon, and at dawn he hugs his friend |
 | The Christmas Pub Crawl | `/films/pub-crawl` | Painted film: four gentlemen in their finest (one stout, one thin, one tall, one short) go from pub to pub down an old cobbled street, merrier each time, until the last pub, where Dan has gone missing. Hidden from the studio; plays from its link only |
 
 The storybook cards (`src/cards/storybook/kit.tsx`) play a short story when opened, in a hand-painted style: a brushed, still background layer, inked characters animated with CSS on a layer above, and watercolour paper over both.
