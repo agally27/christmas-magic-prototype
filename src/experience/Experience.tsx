@@ -5,6 +5,7 @@ import { MusicEngine } from "@/audio/MusicEngine";
 import { AudioDebug } from "@/audio/AudioDebug";
 import { MusicPlayer } from "@/audio/MusicPlayer";
 import { VoiceButton } from "@/audio/VoiceButton";
+import { soundtrack } from "@/audio/soundtrack";
 import { EXAMPLE_GREETING, type GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
 import { Timeline } from "@/engine";
@@ -64,11 +65,13 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
     music.setTrack(config.music);
   }, [config.music, music]);
 
-  // The sender's own song and voice message, if they added them.
+  // The sender's own song and voice message, if they added them; otherwise
+  // a world with its own song plays it by default.
+  const [songSrc, songTitle] = soundtrack(config, world.song);
   useEffect(() => {
-    music.setCustomSong(config.song, config.songTitle);
+    music.setCustomSong(songSrc, songTitle);
     music.setVoice(config.voice);
-  }, [config.song, config.songTitle, config.voice, music]);
+  }, [songSrc, songTitle, config.voice, music]);
 
   const begin = useCallback(() => {
     // This runs inside the click: the only moment audio is allowed to start.

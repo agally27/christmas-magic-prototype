@@ -7,6 +7,8 @@ import {
   GiftWorld,
   GIFT_CHAPTERS,
   CabinWorld,
+  RinkWorld,
+  RINK_CHAPTERS,
   CABIN_CHAPTERS,
   FireflyForestWorld,
   FOREST_CHAPTERS,
@@ -19,7 +21,7 @@ import {
   type WorldProps,
 } from "@/engine";
 
-export type WorldId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest";
+export type WorldId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "ice-rink";
 
 export interface WorldDefinition {
   id: WorldId;
@@ -32,6 +34,8 @@ export interface WorldDefinition {
   narration: Required<Narration>;
   /** Shown quietly once the sequence has finished. */
   hint?: string;
+  /** The world's own song, played by default (like the painted stories). */
+  song?: { src: string; title: string };
   Component: ComponentType<WorldProps>;
 }
 
@@ -130,5 +134,20 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
     },
     hint: "Drag to look around",
     Component: GiftWorld,
+  },
+  "ice-rink": {
+    id: "ice-rink",
+    title: "Meet on the Ice",
+    tagline: "Two strangers on a town-square ice rink, a near miss, and a twirl beneath the tree.",
+    path: "/ice-rink",
+    chapters: RINK_CHAPTERS,
+    narration: {
+      opening: "On a snowy night in the square…",
+      discovery: "…two skaters, and one lucky stumble,",
+      exploration: "and some meetings are meant to be.",
+    },
+    hint: "Drag to look around",
+    song: { src: "/audio/worlds/ice-rink.mp3", title: "Meet Me on the Ice" },
+    Component: RinkWorld,
   },
 };

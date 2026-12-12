@@ -135,7 +135,7 @@ function mat(color: string, opts: Partial<THREE.MeshStandardMaterialParameters> 
   return materialCache.get(key)!;
 }
 
-interface Outfit {
+export interface Outfit {
   coat: string;
   legs: string;
   hat: string;
@@ -147,7 +147,7 @@ interface Outfit {
   long?: boolean;
 }
 
-interface Rig {
+export interface Rig {
   root: THREE.Group;
   pelvis: THREE.Group;
   chest: THREE.Group;
@@ -180,7 +180,7 @@ function mix(a: string, b: string, t: number) {
 }
 
 /** A stylised skater, about 1.75 m tall at scale 1. Forward is +z. */
-function buildRig(o: Outfit, scale: number): Rig {
+export function buildRig(o: Outfit, scale: number): Rig {
   const root = new THREE.Group();
   root.scale.setScalar(scale);
   const pelvis = joint(root, 0, 0.98, 0);

@@ -12,6 +12,7 @@ The home page is a small **studio**: write the greeting once (who it's for, who 
 | Ice Palace | `/ice-palace` | An avenue of snowy firs leads to a frosted palace; thousands of fairy lights climb its towers from the base to the spires (48 s) |
 | Firefly Forest | `/forest` | A snowy path through towering firs at dusk: little trees light up as you pass, fireflies drift, and a great tree glows in a clearing (48 s) |
 | Cosy Cabin | `/cabin` | A log cabin in the snowy woods with icicle lights, a lit fir and chimney smoke; the door opens on a firelit room for the greeting (48 s) |
+| Meet on the Ice | `/ice-rink` | A town-square ice rink at night under strings of lights: two strangers nearly collide, she wobbles, he catches her hands, they twirl and skate hand in hand, and stop face to face beneath the great tree. Plays its own duet, "Meet Me on the Ice", by default (48 s) |
 | The Gift | `/gift` | A red present in the snow between pine boughs jiggles, unties its ribbon, and opens in a column of golden sparkles (48 s) |
 | Gilded Wreath | `/cards/wreath` | Flat card: a gold wreath draws itself, berries glint, gold dust rises |
 | Starlit Pine | `/cards/pine` | Flat card: a snowy fir with chasing lights, a pulsing star, shooting stars and snow |

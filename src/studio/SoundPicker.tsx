@@ -83,7 +83,7 @@ export function TrackPicker({ value, onChange }: { value: TrackId; onChange: (id
       {story && (
         <p className="mt-2 font-sans text-[12px] leading-relaxed font-light text-gold-100/55">
           {value === "story-song"
-            ? "Each painted story plays the song written for it. Other formats play Starlight Waltz."
+            ? "Each painted story, and Meet on the Ice, plays the song written for it. Other formats play Starlight Waltz."
             : "Each painted story plays its own orchestral music. Other formats play Starlight Waltz."}{" "}
           A song you make or upload below plays instead.
         </p>

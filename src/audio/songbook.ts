@@ -87,6 +87,13 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "There's always a light on for you,\nand the door is open wide,\n{N}, {N}, come on home,\nit's warm and cosy inside",
     outro: "Cocoa by the fireside,\nMerry Christmas, {N}",
   },
+  "ice-rink": {
+    timing: WORLD_12,
+    intro: "Snow is falling on the square,\nthe lights are strung up high",
+    verse: "Skating on my own tonight,\nthen you came gliding by,\nI wobbled and you caught my hands,\nand we laughed beneath the sky",
+    chorus: "Meet me on the ice,\nwhere the Christmas lights all shine,\n{N}, {N}, take my hand,\nI'm so glad that you are mine",
+    outro: "Underneath the Christmas tree,\nMerry Christmas, {N}",
+  },
   gift: {
     timing: WORLD_12,
     intro: "Waiting in the falling snow,\ntied up with a ribbon bow",

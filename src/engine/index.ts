@@ -13,3 +13,4 @@ export type { GlobeScene } from "./worlds/globeScenes";
 export type { WorldProps } from "./WorldCanvas";
 export { Timeline, type ChapterId, type ChapterSpan } from "./timeline";
 export { HIGH, LOW, detectQuality, type QualitySettings } from "./quality";
+export { RinkWorld, RINK_CHAPTERS } from "./worlds/RinkWorld";
