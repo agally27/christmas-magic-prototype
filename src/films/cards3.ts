@@ -6,6 +6,8 @@ import { CARD, p, twinkles, WARM } from "./paint";
  * card of a village gathered round its tree on the green. A young family and
  * an old couple arrive along the snowy lane, the lights come on through the
  * falling snow, and the card wishes love and hope for the new year.
+ * "Home for Christmas": a snowy country station, a steam train in, and a
+ * traveller home to the wife and little girl waiting on the platform.
  */
 
 const UPPER: [number, number][] = [
@@ -83,6 +85,77 @@ export const CARDS_THREE = {
             { t: 8.1, i: 2 },
           ],
           bob: [[1.2, 0.36, 1.2, 7.8]],
+        },
+      ],
+    },
+  },
+  "home-station": {
+    score: "/audio/painted/home-station.mp3",
+    scoreTitle: "Home for Christmas",
+    titleAt: 10.6,
+    line: "There's no place like home for Christmas",
+    shot: {
+      bg: p("cards3/station"),
+      aspect: CARD,
+      dur: 40,
+      fade: 0.01,
+      snow: 0.5,
+      cam: [
+        { t: 0, x: 66, y: 40, s: 1.5 },
+        { t: 6.5, x: 52, y: 61, s: 1.15 },
+        { t: 12.5, x: 50, y: 50, s: 1 },
+      ],
+      glows: [
+        { x: 44.8, y: 39.5, r: 9, color: "rgba(255,196,110,0.5)", mode: "flicker" },
+        { x: 44.8, y: 39.5, r: 2.5, color: WARM, mode: "flicker" },
+        { x: 79, y: 64, r: 4, color: WARM, mode: "pulse" },
+        { x: 92.5, y: 64, r: 4, color: WARM, mode: "pulse" },
+        { x: 26.5, y: 57.5, r: 8, color: "rgba(255,190,110,0.35)", mode: "flicker" },
+        { x: 9, y: 54, r: 6, color: "rgba(255,190,110,0.3)", mode: "flicker" },
+        { x: 84, y: 45, r: 12, color: "rgba(235,240,255,0.22)", mode: "pulse" },
+        ...twinkles([[17, 64], [20, 67.5], [22, 63], [18.5, 71], [23, 70.5], [15.5, 69]], 0.9, WARM),
+        // The reunion glows warm.
+        { x: 44, y: 84, r: 24, color: "rgba(255,200,130,0.22)", mode: "pulse", at: 8.4, fade: 2 },
+      ],
+      sparkles: [{ x: 44, y: 78, at: 8.5, spread: 8, count: 20 }],
+      actors: [
+        {
+          // Wife and daughter, waiting by the bench, then waving.
+          src: [p("cards3/waiting"), p("cards3/waiting-b")],
+          w: 33,
+          keys: [
+            { t: 0, x: 24, y: 96 },
+            { t: 7.9, o: 1 },
+            { t: 8.5, o: 0 },
+          ],
+          poses: [
+            { t: 0, i: 0 },
+            { t: 3.4, cycle: [0, 1], fps: 2.2, until: 8.4 },
+          ],
+          sway: [1.2, 3],
+        },
+        {
+          // Him, off the train and along the platform.
+          src: [p("cards3/traveller"), p("cards3/traveller-b")],
+          w: 32,
+          keys: [
+            { t: 0, x: 120, y: 98 },
+            { t: 2.4, x: 120, y: 98 },
+            { t: 7.9, x: 58, y: 97.5, o: 1, ease: "ease-out" },
+            { t: 8.5, o: 0 },
+          ],
+          poses: [{ t: 0, cycle: [0, 1], fps: 2.6, until: 7.7 }],
+          bob: [[1.2, 0.38, 2.4, 7.7]],
+        },
+        {
+          src: p("cards3/hug"),
+          w: 35,
+          keys: [
+            { t: 0, x: 43, y: 97, o: 0 },
+            { t: 7.9, o: 0 },
+            { t: 8.5, o: 1 },
+          ],
+          sway: [0.8, 2.6],
         },
       ],
     },

@@ -311,6 +311,13 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Here's to love, here's to hope,\nhere's to a bright New Year,\n{N}, {N}, this is for you,\nwith all of those you hold dear",
     outro: "Love and hope for the New Year,\nMerry Christmas, {N}",
   },
+  "home-station": {
+    timing: CARD,
+    intro: "Steam is rising in the snow,\nthe train is pulling in",
+    verse: "There's a lamp upon the platform\nand a little girl who waits,\nshe sees him through the snowflakes\nand she's running to the gates",
+    chorus: "Coming home for Christmas,\nwhere the fire's burning bright,\n{N}, {N}, this is for you,\nhome with you tonight",
+    outro: "Home for Christmas,\nMerry Christmas, {N}",
+  },
   "pub-crawl": {
     timing: [12, 15, 14, 14],
     intro: "Yo! It's Christmas Eve, the snow's coming down,\nfour fine fellas out on the town",

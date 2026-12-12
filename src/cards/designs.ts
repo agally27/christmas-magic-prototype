@@ -29,13 +29,15 @@ import {
   StableFront,
   StarwatchBack,
   StarwatchFront,
+  HomeStationBack,
+  HomeStationFront,
   VillageLightsBack,
   VillageLightsFront,
   WrenBack,
   WrenFront,
 } from "./PaintedCards";
 
-export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "village-lights";
+export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "village-lights" | "home-station";
 
 export interface CardDesign {
   id: CardId;
@@ -323,6 +325,20 @@ export const CARDS: Record<CardId, CardDesign> = {
     Back: VillageLightsBack,
     song: { src: "/audio/painted/songs/village-lights.mp3", title: "Hope for the New Year" },
     score: { src: "/audio/painted/village-lights.mp3", title: "Lights in the Snow" },
+    painted: true,
+  },
+  "home-station": {
+    id: "home-station",
+    title: "Home for Christmas",
+    tagline: "A steam train in the snow, and a traveller home to the little girl waiting on the platform.",
+    path: "/cards/home-station",
+    aspect: 2 / 3,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #1c2444 0%, #0a0a14 100%)",
+    envelope: { paper: "#f6f1e6", liner: "#7a1e26", ink: "#3b2a1c" },
+    Front: HomeStationFront,
+    Back: HomeStationBack,
+    song: { src: "/audio/painted/songs/home-station.mp3", title: "Coming Home for Christmas" },
+    score: { src: "/audio/painted/home-station.mp3", title: "Home for Christmas" },
     painted: true,
   },
 };
