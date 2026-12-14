@@ -3,14 +3,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { CARDS, type CardDesign } from "@/cards/designs";
 import { SnowCanvas } from "@/cards/SnowCanvas";
+import { CreateYourOwn, EMPTY_CREATION, type Creation } from "./CreateYourOwn";
 import { SendSheet } from "./SendSheet";
 import { CustomAudio, TrackPicker } from "./SoundPicker";
-import { EXAMPLE_GREETING, GLOBE_SCENES, normaliseGreeting, type GlobeSceneId, type GreetingConfig } from "@/config/greeting";
+import { EXAMPLE_GREETING, GLOBE_SCENES, cleanCustomScene, normaliseGreeting, type GlobeSceneId, type GreetingConfig } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
 import { FILMS } from "@/films/films";
 import { FORMATS, type FormatId } from "@/config/formats";
 
 const STORAGE_KEY = "christmas-magic:studio";
+const CREATION_KEY = "christmas-magic:creation";
+const TAB_KEY = "christmas-magic:tab";
 
 interface Format {
   id: string;
@@ -85,12 +88,45 @@ const cardFormat = (c: CardDesign): Format => ({
 });
 
 // Hand-painted films and cards, in the style of a traditional e-card.
-const PAINTED_FORMATS: Format[] = [
-  ...Object.values(FILMS).filter((f) => !FORMATS[f.id as FormatId].hidden).map((f) => ({ id: f.id, title: f.title, tagline: f.tagline, path: `/films/${f.id}`, kind: "world" as const })),
-  ...Object.values(CARDS).filter((c) => c.painted).map(cardFormat),
-];
+const FILM_FORMATS: Format[] = Object.values(FILMS)
+  .filter((f) => !FORMATS[f.id as FormatId].hidden)
+  .map((f) => ({ id: f.id, title: f.title, tagline: f.tagline, path: `/films/${f.id}`, kind: "world" as const }));
+const PAINTED_CARD_FORMATS: Format[] = Object.values(CARDS).filter((c) => c.painted).map(cardFormat);
 
 const CARD_FORMATS: Format[] = Object.values(CARDS).filter((c) => !c.painted).map(cardFormat);
+
+/** The studio's tabs, one for each kind of greeting. */
+const TABS = [
+  {
+    id: "films",
+    label: "Painted films",
+    title: "Painted films",
+    subtitle: "Hand-painted stories where the characters come to life, with a song written for each. They end on a letter with your message.",
+    formats: FILM_FORMATS,
+  },
+  {
+    id: "painted-cards",
+    label: "Painted cards",
+    title: "Painted cards",
+    subtitle: "One hand-painted scene that acts out a little story as it comes out of its envelope. Turn it over to read your message.",
+    formats: PAINTED_CARD_FORMATS,
+  },
+  {
+    id: "worlds",
+    label: "3D worlds",
+    title: "Cinematic worlds",
+    subtitle: "A short film in 3D with music, ending on your message. Best with sound on.",
+    formats: WORLD_FORMATS,
+  },
+  {
+    id: "cards",
+    label: "Animated cards",
+    title: "Animated cards",
+    subtitle: "A flat card with little animations. Tap it to turn it over and read the message.",
+    formats: CARD_FORMATS,
+  },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 /**
  * The studio: write the greeting once, then preview or share it in any of
@@ -99,6 +135,44 @@ const CARD_FORMATS: Format[] = Object.values(CARDS).filter((c) => !c.painted).ma
  */
 export function Studio() {
   const [config, setConfig] = useState<GreetingConfig>(EXAMPLE_GREETING);
+  const [creation, setCreation] = useState<Creation>(EMPTY_CREATION);
+  const [tab, setTab] = useState<TabId>("films");
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(CREATION_KEY) ?? "null");
+      if (saved && typeof saved === "object") {
+        setCreation({
+          description: typeof saved.description === "string" ? saved.description.slice(0, 500) : "",
+          kind: saved.kind === "film" ? "film" : "card",
+          ownMusic: saved.ownMusic === true,
+          scene: cleanCustomScene(saved.scene),
+        });
+      }
+      const savedTab = window.localStorage.getItem(TAB_KEY);
+      if (TABS.some((t) => t.id === savedTab)) setTab(savedTab as TabId);
+    } catch {
+      // Private mode or blocked storage.
+    }
+  }, []);
+
+  const changeCreation = (c: Creation) => {
+    setCreation(c);
+    try {
+      window.localStorage.setItem(CREATION_KEY, JSON.stringify(c));
+    } catch {
+      // Not essential.
+    }
+  };
+
+  const chooseTab = (id: TabId) => {
+    setTab(id);
+    try {
+      window.localStorage.setItem(TAB_KEY, id);
+    } catch {
+      // Not essential.
+    }
+  };
 
   useEffect(() => {
     try {
@@ -136,7 +210,18 @@ export function Studio() {
     return `?g=${encodeConfig({ ...clean, narration: undefined })}`;
   }, [config]);
 
-  const linkFor = (f: Format) => `${f.path}${query}`;
+  // The sender's own creation carries its pictures in the link. Unless they
+  // ticked "my own music", it plays the music written for it.
+  const customQuery = useMemo(() => {
+    if (!creation.scene) return null;
+    const clean = normaliseGreeting({ ...config, subtitle: config.subtitle ?? "", ...(creation.ownMusic ? {} : { song: "" }) });
+    return `?g=${encodeConfig({ ...clean, narration: undefined, custom: creation.scene })}`;
+  }, [config, creation]);
+  const customFormat: Format | null = creation.scene
+    ? { id: "yours", title: creation.scene.title, tagline: "", path: "/yours", kind: creation.scene.kind === "film" ? "world" : "card" }
+    : null;
+
+  const linkFor = (f: Format) => (f.id === "yours" ? `${f.path}${customQuery ?? query}` : `${f.path}${query}`);
 
   const [sending, setSending] = useState<Format | null>(null);
   const send = (f: Format) => setSending(f);
@@ -152,9 +237,22 @@ export function Studio() {
           <p className="font-sans text-[11px] tracking-[0.5em] text-gold-200/70 uppercase">Christmas Magic</p>
           <h1 className="text-gilded mt-3 font-script text-[clamp(2.8rem,8vw,5rem)] leading-[1.15]">Make a greeting</h1>
           <p className="mx-auto mt-2 max-w-md font-serif text-lg text-gold-100/70 italic">
-            Write it once, then send it as a cinematic world or an animated card.
+            Paint your own, or write your greeting once and send it as any of the films, cards and worlds below.
           </p>
         </header>
+
+        <div className="mt-10">
+          <CreateYourOwn
+            creation={creation}
+            onChange={changeCreation}
+            song={config.song}
+            songTitle={config.songTitle}
+            recipientName={config.recipientName}
+            onSong={update}
+            href={customFormat ? linkFor(customFormat) : null}
+            onSend={() => customFormat && send(customFormat)}
+          />
+        </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[340px_1fr] lg:gap-10">
           {/* The greeting. */}
@@ -202,34 +300,41 @@ export function Studio() {
             </div>
           </section>
 
-          <div className="space-y-12">
-            <FormatGroup
-              title="Painted stories"
-              subtitle="Hand-painted scenes where the characters come to life, with an orchestral score. Films end on a letter; cards open to your message."
-              formats={PAINTED_FORMATS}
-              config={previewConfig}
-              linkFor={linkFor}
-              send={send}
-              onGlobe={(globe) => update({ globe })}
-            />
-            <FormatGroup
-              title="Cinematic worlds"
-              subtitle="A short film in 3D with music, ending on your message. Best with sound on."
-              formats={WORLD_FORMATS}
-              config={previewConfig}
-              linkFor={linkFor}
-              send={send}
-              onGlobe={(globe) => update({ globe })}
-            />
-            <FormatGroup
-              title="Animated cards"
-              subtitle="A flat card with little animations. Tap it to turn it over and read the message."
-              formats={CARD_FORMATS}
-              config={previewConfig}
-              linkFor={linkFor}
-              send={send}
-              onGlobe={(globe) => update({ globe })}
-            />
+          <div>
+            <div role="tablist" aria-label="Kinds of greeting" className="sticky top-0 z-20 flex gap-1.5 overflow-x-auto py-3 backdrop-blur-md [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:rounded-full sm:border sm:border-white/10 sm:bg-white/[0.04] sm:p-1.5 lg:static">
+              {TABS.map((t) => {
+                const on = t.id === tab;
+                return (
+                  <button
+                    key={t.id}
+                    id={`tab-${t.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    aria-controls={`panel-${t.id}`}
+                    onClick={() => chooseTab(t.id)}
+                    className={`flex-none rounded-full px-4 py-2 font-sans text-[11px] tracking-[0.18em] whitespace-nowrap uppercase transition sm:flex-1 ${
+                      on ? "bg-gold-200/20 text-gold-100 ring-1 ring-gold-300/50" : "text-gold-100/55 hover:bg-white/5 hover:text-gold-100"
+                    }`}
+                  >
+                    {t.label} <span className="ml-1 text-gold-100/40">{t.formats.length}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {TABS.filter((t) => t.id === tab).map((t) => (
+              <div key={t.id} id={`panel-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} className="mt-6">
+                <FormatGroup
+                  title={t.title}
+                  subtitle={t.subtitle}
+                  formats={t.formats}
+                  config={previewConfig}
+                  linkFor={linkFor}
+                  send={send}
+                  onGlobe={(globe) => update({ globe })}
+                />
+              </div>
+            ))}
           </div>
         </div>
       </div>

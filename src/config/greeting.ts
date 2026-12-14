@@ -56,7 +56,32 @@ export interface GreetingConfig {
   song?: string;
   /** What to call that song in the player. */
   songTitle?: string;
+  /** A scene painted for this greeting from the sender's own description. */
+  custom?: CustomScene;
 }
+
+/**
+ * A card or film the sender described in their own words, painted for them
+ * by /api/create. Only the finished pictures and the score's address travel
+ * in the link; the player builds the animation from them.
+ */
+export interface CustomScene {
+  kind: "card" | "film";
+  title: string;
+  /** Background paintings: one for a card, two for a film. */
+  bg: string[];
+  /** A painted character cut out on a transparent background, if there is one. */
+  sprite?: string;
+  /** The character's width / height, so it can be sized before it loads. */
+  spriteAspect?: number;
+  /** How the character arrives. */
+  motion?: CustomMotion;
+  /** Instrumental score written for the scene. */
+  score?: string;
+}
+
+export type CustomMotion = "walk-left" | "walk-right" | "fly" | "stand";
+const MOTIONS: CustomMotion[] = ["walk-left", "walk-right", "fly", "stand"];
 
 /**
  * Uploaded audio must live in our Vercel Blob store, so a link can't be made
@@ -73,6 +98,38 @@ export function cleanAudioUrl(value: unknown): string | undefined {
     // Not a URL.
   }
   return undefined;
+}
+
+/** Pictures, like audio, may only come from our own Blob store. */
+export function cleanImageUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || value.length > 400) return undefined;
+  if (process.env.NODE_ENV !== "production" && /^\/[a-z0-9/_.-]+\.(webp|png|jpg)$/i.test(value)) return value;
+  try {
+    const url = new URL(value);
+    if (url.protocol === "https:" && /^[a-z0-9]+\.public\.blob\.vercel-storage\.com$/i.test(url.hostname)) return url.href;
+  } catch {
+    // Not a URL.
+  }
+  return undefined;
+}
+
+export function cleanCustomScene(value: unknown): CustomScene | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const kind = raw.kind === "film" ? "film" : raw.kind === "card" ? "card" : undefined;
+  const bg = (Array.isArray(raw.bg) ? raw.bg : []).map(cleanImageUrl).filter((u): u is string => !!u).slice(0, 2);
+  if (!kind || !bg.length) return undefined;
+  const aspect = typeof raw.spriteAspect === "number" && raw.spriteAspect > 0.1 && raw.spriteAspect < 10 ? raw.spriteAspect : undefined;
+  const sprite = cleanImageUrl(raw.sprite);
+  return {
+    kind,
+    title: cleanText(raw.title, 60) ?? "A Christmas Story",
+    bg,
+    sprite,
+    spriteAspect: sprite ? (aspect ?? 0.7) : undefined,
+    motion: MOTIONS.includes(raw.motion as CustomMotion) ? (raw.motion as CustomMotion) : "stand",
+    score: cleanAudioUrl(raw.score),
+  };
 }
 
 export const DEFAULT_NARRATION: Required<Narration> = {
@@ -137,6 +194,7 @@ export function normaliseGreeting(
     voice: raw.voice === "" ? undefined : cleanAudioUrl(raw.voice) ?? base.voice,
     song: raw.song === "" ? undefined : cleanAudioUrl(raw.song) ?? base.song,
     songTitle: cleanText(raw.songTitle, LIMITS.subtitle) ?? (raw.song === "" ? undefined : base.songTitle),
+    custom: "custom" in raw ? cleanCustomScene(raw.custom) : base.custom,
   };
 }
 

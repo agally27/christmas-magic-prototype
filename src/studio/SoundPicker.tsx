@@ -83,7 +83,7 @@ export function TrackPicker({ value, onChange }: { value: TrackId; onChange: (id
       {story && (
         <p className="mt-2 font-sans text-[12px] leading-relaxed font-light text-gold-100/55">
           {value === "story-song"
-            ? "Each painted story, and Meet on the Ice, plays the song written for it. Other formats play Starlight Waltz."
+            ? "Each painted story plays the song written for it. Other formats play Starlight Waltz."
             : "Each painted story plays its own orchestral music. Other formats play Starlight Waltz."}{" "}
           A song you make or upload below plays instead.
         </p>
@@ -146,16 +146,16 @@ function friendly(error: unknown) {
  * Whether the server has storage set up (until it does, uploads are hidden)
  * and whether it can read messages aloud.
  */
-function useUploadsEnabled() {
-  const [status, setStatus] = useState<{ enabled: boolean; narration: boolean; songs: boolean } | null>(null);
+export function useUploadsEnabled() {
+  const [status, setStatus] = useState<{ enabled: boolean; narration: boolean; songs: boolean; create: boolean } | null>(null);
   useEffect(() => {
     fetch("/api/upload")
       .then((r) => r.json())
-      .then((j: { enabled?: boolean; mode?: "token" | "oidc" | null; narration?: boolean; songs?: boolean }) => {
+      .then((j: { enabled?: boolean; mode?: "token" | "oidc" | null; narration?: boolean; songs?: boolean; create?: boolean }) => {
         storageModeSeen = j.mode ?? null;
-        setStatus({ enabled: !!j.enabled, narration: !!j.narration, songs: !!j.songs });
+        setStatus({ enabled: !!j.enabled, narration: !!j.narration, songs: !!j.songs, create: !!j.create });
       })
-      .catch(() => setStatus({ enabled: false, narration: false, songs: false }));
+      .catch(() => setStatus({ enabled: false, narration: false, songs: false, create: false }));
   }, []);
   return status;
 }
@@ -219,6 +219,26 @@ export function CustomAudio({
       />
     </div>
   );
+}
+
+/** Just the "your own song" controls: upload one, or have one written. */
+export function OwnMusic({
+  song,
+  songTitle,
+  recipientName,
+  onChange,
+}: {
+  song?: string;
+  songTitle?: string;
+  recipientName: string;
+  onChange: (patch: { song?: string; songTitle?: string }) => void;
+}) {
+  const status = useUploadsEnabled();
+  if (status === null) return null;
+  if (!status.enabled) {
+    return <p className="font-serif text-[15px] leading-snug text-gold-100/45 italic">Adding your own music is coming soon.</p>;
+  }
+  return <OwnSong value={song} title={songTitle} recipientName={status.songs ? recipientName : undefined} onChange={(s, t) => onChange({ song: s, songTitle: t })} />;
 }
 
 function VoiceMessage({

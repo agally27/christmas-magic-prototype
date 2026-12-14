@@ -7,7 +7,7 @@ import { MusicPlayer } from "@/audio/MusicPlayer";
 import { VoiceButton } from "@/audio/VoiceButton";
 import type { GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
-import { CARDS, type CardId } from "./designs";
+import { CARDS, type CardDesign, type CardId } from "./designs";
 import { Envelope } from "./Envelope";
 import { SnowCanvas } from "./SnowCanvas";
 
@@ -16,8 +16,8 @@ import { SnowCanvas } from "./SnowCanvas";
  * turns over on a tap to show the message. The first tap also starts the
  * music, since browsers only allow sound after a gesture.
  */
-export default function CardExperience({ design: designId }: { design: CardId }) {
-  const design = CARDS[designId];
+export default function CardExperience({ design: which }: { design: CardId | CardDesign }) {
+  const design = typeof which === "string" ? CARDS[which] : which;
   const { Front, Back } = design;
   const music = useMemo(() => new MusicEngine(), []);
   const [config, setConfig] = useState<GreetingConfig | null>(null);

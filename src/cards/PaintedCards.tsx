@@ -1,4 +1,4 @@
-import { PAINTED_CARDS, type PaintedCardId } from "@/films/films";
+import { PAINTED_CARDS, type PaintedCard, type PaintedCardId } from "@/films/films";
 import { Scene } from "@/films/Scene";
 import { CardBack, type FaceProps } from "./shared";
 import { StoryTitle } from "./storybook/kit";
@@ -9,7 +9,10 @@ import { StoryTitle } from "./storybook/kit";
  * "Merry Christmas" and the name appear.
  */
 function makeFront(id: PaintedCardId) {
-  const card = PAINTED_CARDS[id];
+  return frontFor(PAINTED_CARDS[id]);
+}
+
+export function frontFor(card: PaintedCard) {
   function PaintedFront({ config }: FaceProps) {
     return (
       <div className="card-face">
@@ -17,7 +20,7 @@ function makeFront(id: PaintedCardId) {
         <Scene shots={[card.shot]} aspect={2 / 3} delay={1.6} paper={false} />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[34%] bg-gradient-to-b from-[rgba(20,12,30,0.45)] to-transparent" style={{ zIndex: 60 }} />
         <div className="absolute inset-0" style={{ zIndex: 61 }}>
-          <StoryTitle name={config.recipientName} at={card.titleAt} line={"line" in card ? card.line : undefined} top="4%" glow="rgba(20,10,5,0.75)" />
+          <StoryTitle name={config.recipientName} at={card.titleAt} line={card.line} top="4%" glow="rgba(20,10,5,0.75)" />
         </div>
       </div>
     );
@@ -26,7 +29,10 @@ function makeFront(id: PaintedCardId) {
 }
 
 function makeBack(id: PaintedCardId) {
-  const card = PAINTED_CARDS[id];
+  return backFor(PAINTED_CARDS[id]);
+}
+
+export function backFor(card: PaintedCard) {
   function PaintedBack({ config }: FaceProps) {
     return (
       <CardBack

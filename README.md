@@ -229,6 +229,19 @@ In the song box the sender can tap **Write a song**, pick the scene that inspire
 
 **Setup:** the same `ELEVENLABS_API_KEY`, which also needs the *Music* permission. Check that your ElevenLabs plan allows commercial use of generated music before selling songs.
 
+## Create your own
+
+At the top of the studio, the sender describes a scene in their own words and picks a **painted card** or an **animated film**. `/api/create` then:
+
+1. plans it with an OpenAI text model (`gpt-5.4-mini` by default): a title, one background (card) or two (film), an optional character and how they arrive (walk in, fly, or stand), and a brief for the music. The plan is told to keep everything original (no existing characters, brands or real people) and suitable for all ages;
+2. paints the backgrounds and the character in parallel with the same house style as the hand-made painted cards (`gpt-image-2` by default). The character is painted on a transparent background where the model allows it, otherwise on flat magenta that is keyed out with `sharp`;
+3. unless "Add my own music" is ticked, writes an instrumental score for the scene with ElevenLabs Music at the same time;
+4. stores everything in Vercel Blob and returns the addresses.
+
+The link carries those addresses (`custom` in the greeting config, validated like the audio links) and `/yours` builds the animation from them with `src/films/custom.ts`, playing through the same `Scene`, card and film players as the hand-made ones. With "Add my own music" ticked, the sender's uploaded or written song plays; otherwise the score. It takes one to three minutes; limits are 3 creations per visitor an hour and 40 per server instance (in memory).
+
+**Setup:** add `OPENAI_API_KEY` in Vercel (with access to the image and text models) and redeploy; the Blob store and `ELEVENLABS_API_KEY` are already used. Optional: `OPENAI_IMAGE_MODEL` and `OPENAI_TEXT_MODEL` override the models. Until the key is set, the panel shows "coming soon".
+
 ## Sending a greeting
 
 A greeting is sent as a **link**. The whole greeting travels inside the link (`?g=`), so no database or account is needed. Every send option in the studio uses that same link.

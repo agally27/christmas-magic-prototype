@@ -10,7 +10,7 @@ import { nameSize } from "@/cards/shared";
 import { soundtrack } from "@/audio/soundtrack";
 import { FILMS, type FilmId } from "./films";
 import { Scene, filmLength } from "./Scene";
-import type { Shot } from "./types";
+import type { Film, Shot } from "./types";
 
 /** Every image a film uses, so it can be loaded before it plays. */
 function imagesOf(shots: Shot[]) {
@@ -28,8 +28,8 @@ function imagesOf(shots: Shot[]) {
  * scenes with its own orchestral score, ending on a letter to the
  * recipient laid over the last painting.
  */
-export default function FilmExperience({ film: filmId }: { film: FilmId }) {
-  const film = FILMS[filmId];
+export default function FilmExperience({ film: which }: { film: FilmId | Film }) {
+  const film = typeof which === "string" ? FILMS[which] : which;
   const music = useMemo(() => new MusicEngine(), []);
   const [config, setConfig] = useState<GreetingConfig | null>(null);
   const [loaded, setLoaded] = useState(0);
@@ -48,7 +48,9 @@ export default function FilmExperience({ film: filmId }: { film: FilmId }) {
       if (cancelled) return;
       setConfig(c);
       music.trackId = c.music;
-      music.setCustomSong(...soundtrack(c, { src: film.song, title: film.songTitle }, { src: film.score, title: film.scoreTitle }));
+      music.setCustomSong(
+        ...soundtrack(c, film.song ? { src: film.song, title: film.songTitle } : undefined, film.score ? { src: film.score, title: film.scoreTitle } : undefined),
+      );
       music.setVoice(c.voice);
     });
     return () => {

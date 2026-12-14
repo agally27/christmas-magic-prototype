@@ -19,7 +19,8 @@ export async function GET() {
   const mode = storageMode();
   const devLocal = process.env.NODE_ENV === "development" && process.env.NARRATION_DEV_LOCAL === "1";
   const voice = !!process.env.ELEVENLABS_API_KEY && (!!mode || devLocal);
-  return Response.json({ enabled: !!mode, mode, narration: voice, songs: voice });
+  const create = !!process.env.OPENAI_API_KEY && (!!mode || devLocal);
+  return Response.json({ enabled: !!mode, mode, narration: voice, songs: voice, create });
 }
 
 /**
