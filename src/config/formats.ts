@@ -11,7 +11,7 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   "ice-palace": { title: "Ice Palace", path: "/ice-palace", kind: "world" },
   "gift": { title: "The Gift", path: "/gift", kind: "world" },
   "cabin": { title: "Cosy Cabin", path: "/cabin", kind: "world" },
-  "ice-rink": { title: "Meet on the Ice", path: "/ice-rink", kind: "world" },
+  "ice-rink": { title: "Meet on the Ice", path: "/ice-rink", kind: "world", hidden: true },
   "forest": { title: "Firefly Forest", path: "/forest", kind: "world" },
   wreath: { title: "Gilded Wreath", path: "/cards/wreath", kind: "card" },
   pine: { title: "Starlit Pine", path: "/cards/pine", kind: "card" },
