@@ -22,5 +22,6 @@ export const TRACKS: Record<TrackId, Track> = {
   "deck-the-halls": { kind: "procedural", title: DECK_THE_HALLS.title, score: DECK_THE_HALLS },
   "we-wish-you": { kind: "procedural", title: WE_WISH_YOU.title, score: WE_WISH_YOU },
   "silent-night": { kind: "procedural", title: SILENT_NIGHT.title, score: SILENT_NIGHT },
+  "light-up-the-night": { kind: "file", title: "Light Up the Night", src: "/audio/worlds/birthday-gift.mp3" },
   none: { kind: "none", title: "No music" },
 };

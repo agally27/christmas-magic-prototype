@@ -7,7 +7,7 @@ import { ConfettiCanvas } from "@/cards/ConfettiCanvas";
 import { OCCASIONS, OCCASION_IDS, withExampleFor, type Occasion } from "@/config/occasions";
 import { CreateYourOwn, EMPTY_CREATION, type Creation } from "./CreateYourOwn";
 import { SendSheet } from "./SendSheet";
-import { CustomAudio, TrackPicker } from "./SoundPicker";
+import { CustomAudio, MemoriesVideo, TrackPicker } from "./SoundPicker";
 import { EXAMPLE_GREETING, GLOBE_SCENES, cleanCustomScene, normaliseGreeting, type GlobeSceneId, type GreetingConfig } from "@/config/greeting";
 import { encodeConfig } from "@/config/loadGreeting";
 import { FILMS } from "@/films/films";
@@ -89,7 +89,7 @@ const WORLD_FORMATS: Format[] = [
   {
     id: "birthday-gift",
     title: "The Birthday Present",
-    tagline: "A pink present among the balloons wriggles, unties itself and bursts into rainbow confetti.",
+    tagline: "A pink present bursts open, its lights fly up into a sky full of stars, and your memories float among them.",
     path: "/birthday-gift",
     kind: "world",
     occasion: "birthday",
@@ -269,7 +269,7 @@ export function Studio({ initialOccasion = "christmas" }: { initialOccasion?: Oc
   };
 
   // Carols only suit Christmas; other occasions fall back to the format's own song.
-  const linkMusic = occasion === "christmas" || ["story-song", "story-music", "none"].includes(config.music) ? config.music : "story-song";
+  const linkMusic = occasion === "christmas" || ["story-song", "story-music", "light-up-the-night", "none"].includes(config.music) ? config.music : "story-song";
 
   const query = useMemo(() => {
     const clean = normaliseGreeting({ ...config, music: linkMusic, subtitle: config.subtitle ?? "" });
@@ -382,6 +382,11 @@ export function Studio({ initialOccasion = "christmas" }: { initialOccasion?: Oc
                   occasion={occasion}
                 />
               </Field>
+              {occasion === "birthday" && (
+                <Field label="Special memories (optional)" group>
+                  <MemoriesVideo value={config.memories} onChange={(memories) => update({ memories: memories ?? "" })} />
+                </Field>
+              )}
               <button
                 type="button"
                 onClick={() => {

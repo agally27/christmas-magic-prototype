@@ -15,7 +15,7 @@ import type { Occasion } from "@/config/occasions";
  * tapping the playing song again stops it.
  */
 /** Tunes that suit any occasion; the rest are Christmas carols. */
-const ANY_OCCASION: TrackId[] = ["story-song", "story-music", "none"];
+const ANY_OCCASION: TrackId[] = ["story-song", "story-music", "light-up-the-night", "none"];
 
 export function TrackPicker({ value, onChange, occasion = "christmas" }: { value: TrackId; onChange: (id: TrackId) => void; occasion?: Occasion }) {
   const engine = useMemo(() => new MusicEngine(), []);
@@ -123,7 +123,7 @@ type Progress = (percent: number) => void;
 let storageModeSeen: "token" | "oidc" | null = null;
 
 /** Uploads to Vercel Blob through /api/upload and returns the public URL. */
-async function uploadAudio(folder: "voice" | "song", file: Blob, filename: string, onProgress: Progress) {
+export async function uploadAudio(folder: "voice" | "song" | "memories", file: Blob, filename: string, onProgress: Progress) {
   const { upload, uploadPresigned } = await import("@vercel/blob/client");
   const safe = filename.toLowerCase().replace(/[^a-z0-9.]+/g, "-").replace(/^-+|-+$/g, "").slice(-60) || "audio";
   // Newer stores sign in with OIDC and hand out presigned upload URLs.
@@ -139,6 +139,8 @@ async function uploadAudio(folder: "voice" | "song", file: Blob, filename: strin
 
 function guessType(name: string) {
   const ext = name.split(".").pop()?.toLowerCase();
+  if (ext === "mov") return "video/quicktime";
+  if (ext === "webm") return "video/webm";
   return ext === "mp3" ? "audio/mpeg" : ext === "wav" ? "audio/wav" : ext === "m4a" || ext === "mp4" ? "audio/mp4" : ext === "ogg" ? "audio/ogg" : "audio/mpeg";
 }
 
@@ -653,6 +655,74 @@ function UploadBar({ percent, label }: { percent: number; label: string }) {
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
         <div className="h-full bg-gold-300 transition-[width] duration-200" style={{ width: `${Math.max(4, percent)}%` }} />
       </div>
+    </div>
+  );
+}
+
+const MAX_MEMORIES_MB = 60;
+
+/**
+ * A short video of special memories, for worlds with a memories moment
+ * (The Birthday Present). Each of the four bubbles plays a different part.
+ */
+export function MemoriesVideo({ value, onChange }: { value?: string; onChange: (url: string | undefined) => void }) {
+  const uploads = useUploadsEnabled();
+  const input = useRef<HTMLInputElement>(null);
+  const [percent, setPercent] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (!uploads?.enabled) return null;
+
+  const pickFile = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    if (file.size > MAX_MEMORIES_MB * 1024 * 1024) {
+      setError(`That video is over ${MAX_MEMORIES_MB} MB. Try a shorter clip.`);
+      return;
+    }
+    if (file.type && !file.type.startsWith("video/")) {
+      setError("That doesn't look like a video. Try an MP4 or MOV.");
+      return;
+    }
+    setPercent(0);
+    try {
+      onChange(await uploadAudio("memories", file, file.name, setPercent));
+    } catch (e) {
+      const msg = friendly(e);
+      setError(/MP3/.test(msg) ? "That video type isn't supported. Try an MP4 or MOV." : msg);
+    } finally {
+      setPercent(null);
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
+      <p className="font-serif text-[17px] text-gold-100">Special memories</p>
+      <p className="mt-0.5 font-sans text-[12px] leading-snug text-gold-100/50">
+        A short video (up to a minute) that floats among the stars in The Birthday Present. Four bubbles each play a different part of it, with your music.
+      </p>
+      <input ref={input} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {percent !== null ? (
+          <UploadBar percent={percent} label="Uploading your video…" />
+        ) : value ? (
+          <>
+            <video src={value} muted playsInline preload="metadata" className="h-14 w-14 rounded-full object-cover ring-1 ring-gold-300/50" />
+            <button type="button" className={pillQuiet} onClick={() => input.current?.click()}>
+              Change video
+            </button>
+            <button type="button" className={pillQuiet} onClick={() => onChange(undefined)}>
+              Remove
+            </button>
+          </>
+        ) : (
+          <button type="button" className={pillGold} onClick={() => input.current?.click()}>
+            <span aria-hidden>✦</span>
+            Add a video
+          </button>
+        )}
+      </div>
+      {error && <p className="mt-2 font-sans text-[12px] text-rose-300">{error}</p>}
     </div>
   );
 }

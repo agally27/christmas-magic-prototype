@@ -69,6 +69,40 @@ const SHOTS: ShotList = {
   },
 };
 
+/*
+ * The Birthday Present runs longer: once the lid is off, the lights fly out
+ * and up into the sky, the camera follows them up to the stars, and stays
+ * there for an interlude (special memories) before coming back down.
+ */
+export const BIRTHDAY_GIFT_CHAPTERS: ChapterSpan[] = [
+  { id: "opening", start: 0, end: 12 },
+  { id: "discovery", start: 12, end: 24 },
+  { id: "exploration", start: 24, end: 46 },
+  { id: "interlude", start: 46, end: 76 },
+  { id: "finale", start: 76, end: 92 },
+];
+/** When the lights leave the present, and when the last one is on its way. */
+const ASCENT: [number, number] = [32.5, 43];
+
+const STAR_SHOTS: ShotList = {
+  ...SHOTS,
+  keyframes: [
+    ...SHOTS.keyframes.filter((k) => k.t <= 30),
+    // The lights burst out; follow them up out of the clearing.
+    { t: 34, pos: C(1.3, 0.75, 2.8), target: C(0, 2.2, 0), fov: 46 },
+    { t: 38, pos: C(0.9, 0.55, 2.5), target: C(0, 5.5, -1.5), fov: 52 },
+    { t: 43, pos: C(0.4, 0.5, 2.3), target: C(0, 11, -5), fov: 58 },
+    // A sky full of them: drift slowly among the stars.
+    { t: 48, pos: C(0.2, 0.5, 2.2), target: C(-0.5, 14, -8), fov: 60 },
+    { t: 60, pos: C(-0.2, 0.55, 2.2), target: C(1.2, 14.5, -8.5), fov: 60 },
+    { t: 72, pos: C(-0.4, 0.6, 2.4), target: C(0.2, 13, -7.5), fov: 58 },
+    // Back down to the glowing present for the message.
+    { t: 77, pos: C(-0.8, 1.0, 3.4), target: C(0, 2.2, 0), fov: 46 },
+    { t: 82, pos: C(-0.7, 1.25, 3.7), target: C(0, 1.15, 0), fov: 42 },
+    { t: 92, pos: C(0.4, 1.3, 4.5), target: C(0, 1.15, 0), fov: 42 },
+  ],
+};
+
 const SKY = { zenith: "#070b1e", mid: "#141d42", horizon: "#1b2650", glow: "#2a3670", moon: 0, stars: 0.6, clouds: 0.3 };
 /** Birthday dusk: a plum sky with a rosy glow low down. */
 const PARTY_SKY = { zenith: "#0d0822", mid: "#2c1448", horizon: "#4a1f4f", glow: "#c25a7a", moon: 0, stars: 0.9, clouds: 0.25 };
@@ -93,11 +127,19 @@ export function GiftWorld(props: WorldProps) {
   );
 }
 
-/** The Birthday Present: the same clearing on a summer dusk, a pink present and rainbow confetti. */
+/**
+ * The Birthday Present: the same clearing on a summer dusk, a pink present
+ * and rainbow confetti. Its lights fly up and become a sky full of stars.
+ */
 export function BirthdayGiftWorld(props: WorldProps) {
   return (
-    <WorldCanvas {...props} shots={SHOTS} background={PARTY_SKY.horizon} fogDensity={0.06} environmentIntensity={0.6} bloom={{ intensity: 1.05, threshold: 0.8 }}>
-      {(quality) => <GiftScene quality={quality} party />}
+    <WorldCanvas {...props} shots={STAR_SHOTS} background={PARTY_SKY.horizon} fogDensity={0.06} environmentIntensity={0.6} bloom={{ intensity: 1.05, threshold: 0.8 }}>
+      {(quality) => (
+        <>
+          <GiftScene quality={quality} party starry />
+          <Ascent count={quality.tier === "high" ? 320 : 200} />
+        </>
+      )}
     </WorldCanvas>
   );
 }
@@ -121,7 +163,7 @@ function meadow(x: number, z: number): [number, number, number] {
   return [a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k];
 }
 
-function GiftScene({ quality, party = false, centre = "gift" }: { quality: QualitySettings; party?: boolean; centre?: Centre }) {
+function GiftScene({ quality, party = false, centre = "gift", starry = false }: { quality: QualitySettings; party?: boolean; centre?: Centre; starry?: boolean }) {
   const firs = useMemo(
     () =>
       scatterFirs({
@@ -137,7 +179,7 @@ function GiftScene({ quality, party = false, centre = "gift" }: { quality: Quali
   );
   return (
     <>
-      <Sky look={party ? PARTY_SKY : SKY} />
+      <Sky look={party ? (starry ? { ...PARTY_SKY, stars: 1.7, clouds: 0.1 } : PARTY_SKY) : SKY} />
       <GiftLighting quality={quality} party={party} pourAt={centre === "cake" ? BLOW + 0.5 : POUR} />
       {party ? (
         <SnowGround size={120} segments={quality.tier === "high" ? 160 : 100} height={ground} tint={meadow} sparkle={0.35} />
@@ -154,6 +196,7 @@ function GiftScene({ quality, party = false, centre = "gift" }: { quality: Quali
         pourAt={centre === "cake" ? BLOW + 0.5 : POUR}
         base={centre === "cake" ? 0.8 : 0.72}
         beam={centre !== "cake"}
+        rest={starry ? [36, 42, 73, 79] : undefined}
       />
       {/* Out-of-focus lights in the forest behind. */}
       <Motes
@@ -567,6 +610,7 @@ function Fountain({
   pourAt = POUR,
   base = 0.72,
   beam = true,
+  rest,
 }: {
   count: number;
   party?: boolean;
@@ -576,6 +620,8 @@ function Fountain({
   base?: number;
   /** The soft column of light above the open present. */
   beam?: boolean;
+  /** Fade out between the first two seconds and back in between the last two (while looking at the stars). */
+  rest?: [number, number, number, number];
 }) {
   const beamMat = useMemo(
     () =>
@@ -680,7 +726,8 @@ function Fountain({
 
   useFrame(() => {
     const t = worldUniforms.uSeq.value;
-    const open = phase(t, [pourAt, pourAt + 2.5]);
+    let open = phase(t, [pourAt, pourAt + 2.5]);
+    if (rest) open *= 1 - phase(t, [rest[0], rest[1]]) * (1 - phase(t, [rest[2], rest[3]])) * 0.85;
     material.uniforms.uOpen.value = open;
     beamMat.uniforms.uOpen.value = open;
     material.uniforms.uBurst.value = t > burstAt && t < burstAt + 2 ? (t - burstAt) / 2 : 0;
@@ -711,7 +758,7 @@ function Balloons() {
       // x, z, balloons
       [-3.6, 1.6, 6],
       [2.4, 0.2, 6],
-      [-0.5, -3.6, 5],
+      [1.1, -4.3, 5],
       [1.6, -2.1, 5],
       [-4.4, -0.4, 4],
       [3.5, -1.2, 4],
@@ -939,5 +986,96 @@ function Cake() {
       ))}
       <pointLight ref={light} color="#ffb05a" position={[0, CAKE_TOP + 0.45, 0.1]} distance={5} decay={1.6} intensity={0} castShadow={false} />
     </group>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+
+/**
+ * The lights that fly out of the open present: each one launches from the
+ * gift, swirls up out of the clearing and settles high in the sky as a
+ * twinkling star. Positions are computed in the shader from the sequence time.
+ */
+function Ascent({ count }: { count: number }) {
+  const { geometry, material } = useMemo(() => {
+    const rng = mulberry32(2024);
+    const end = new Float32Array(count * 3);
+    const prm = new Float32Array(count * 4);
+    const col = new Float32Array(count * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < count; i++) {
+      // Most settle in the sky the camera looks up at; some all around.
+      if (rng() < 0.78) end.set([(rng() - 0.5) * 46, 12 + rng() * 30, -3 - rng() * 30], i * 3);
+      else {
+        const a = rng() * Math.PI * 2;
+        const r = 10 + rng() * 25;
+        end.set([Math.cos(a) * r, 14 + rng() * 26, Math.sin(a) * r], i * 3);
+      }
+      const launch = ASCENT[0] + Math.pow(rng(), 1.4) * (ASCENT[1] - ASCENT[0]);
+      prm.set([launch, 3.5 + rng() * 3, rng() * 6.2831, 0.5 + rng()], i * 4);
+      c.set(rng() < 0.4 ? (rng() < 0.5 ? "#fff4e0" : "#ffe08a") : PARTY_COLORS[Math.floor(rng() * PARTY_COLORS.length)]);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(end, 3));
+    g.setAttribute("aParams", new THREE.BufferAttribute(prm, 4));
+    g.setAttribute("aColor", new THREE.BufferAttribute(col, 3));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, -10), 80);
+    const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uScale: { value: 800 }, uSeq: worldUniforms.uSeq, uTime: worldUniforms.uTime },
+      vertexShader: /* glsl */ `
+        uniform float uScale, uSeq, uTime;
+        attribute vec4 aParams;
+        attribute vec3 aColor;
+        varying vec3 vColor;
+        varying float vA;
+        varying float vFlight;
+        void main() {
+          float k = clamp((uSeq - aParams.x) / aParams.y, 0.0, 1.0);
+          float e = 1.0 - pow(1.0 - k, 3.0);
+          vec3 start = vec3(0.0, 0.9, 0.0);
+          vec3 p = mix(start, position, e);
+          // Rise faster than they spread, so they leave the clearing first.
+          p.y = mix(start.y, position.y, 1.0 - pow(1.0 - k, 2.2));
+          float swirl = sin(k * 3.1416) * (0.8 + aParams.w);
+          p.x += cos(aParams.z + k * 9.0) * swirl;
+          p.z += sin(aParams.z + k * 9.0) * swirl;
+          float twinkle = 0.65 + 0.35 * sin(uTime * (1.2 + aParams.w * 2.0) + aParams.z * 7.0);
+          vA = step(aParams.x, uSeq) * smoothstep(0.0, 0.04, k) * mix(1.0, twinkle, smoothstep(0.85, 1.0, k));
+          vFlight = 1.0 - smoothstep(0.7, 1.0, k);
+          vColor = aColor;
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          float flightPx = 0.17 * uScale / max(-mv.z, 0.05);
+          float starPx = (2.6 + aParams.w * 3.2) * uScale / 900.0;
+          gl_PointSize = clamp(mix(starPx, flightPx, vFlight), 1.0, 90.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vA;
+        varying float vFlight;
+        void main() {
+          vec2 c = gl_PointCoord - 0.5;
+          float d = length(c) * 2.0;
+          float star = exp(-abs(c.x) * 34.0) * exp(-abs(c.y) * 5.0) + exp(-abs(c.y) * 34.0) * exp(-abs(c.x) * 5.0);
+          float a = exp(-d * d * 7.0) + star * mix(0.9, 0.4, vFlight);
+          if (a * vA < 0.004) discard;
+          gl_FragColor = vec4(mix(vColor, vec3(1.0), 0.35) * a * vA * mix(2.2, 3.2, vFlight), 1.0);
+        }
+      `,
+    });
+    return { geometry: g, material: m };
+  }, [count]);
+  return (
+    <points
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      onBeforeRender={(r) => (material.uniforms.uScale.value = r.getDrawingBufferSize(new THREE.Vector2()).y * 0.9)}
+    />
   );
 }

@@ -7,7 +7,8 @@
  * so captions, the greeting reveal and the music work identically for all.
  */
 
-export type ChapterId = "prelude" | "opening" | "discovery" | "exploration" | "finale" | "epilogue";
+/** `interlude` is an optional quiet stretch between the exploration and the finale (no caption). */
+export type ChapterId = "prelude" | "opening" | "discovery" | "exploration" | "interlude" | "finale" | "epilogue";
 
 export interface ChapterSpan {
   id: Exclude<ChapterId, "prelude" | "epilogue">;

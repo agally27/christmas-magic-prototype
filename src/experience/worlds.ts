@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { DEFAULT_NARRATION, type Narration } from "@/config/greeting";
 import type { Occasion } from "@/config/occasions";
 import {
+  BIRTHDAY_GIFT_CHAPTERS,
   BirthdayCakeWorld,
   BirthdayGiftWorld,
   ChristmasWorld,
@@ -42,6 +43,8 @@ export interface WorldDefinition {
   Component: ComponentType<WorldProps>;
   /** Christmas unless set. */
   occasion?: Occasion;
+  /** Seconds when the sender's memories video (if any) floats among the stars. */
+  memories?: { start: number; end: number };
 }
 
 /** Every cinematic world the studio offers. */
@@ -158,18 +161,19 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
   "birthday-gift": {
     id: "birthday-gift",
     title: "The Birthday Present",
-    tagline: "A pink present among the balloons wriggles, unties itself and bursts into rainbow confetti.",
+    tagline: "A pink present among the balloons bursts open, its lights fly up into a sky full of stars, and your memories float among them.",
     path: "/birthday-gift",
-    chapters: GIFT_CHAPTERS,
+    chapters: BIRTHDAY_GIFT_CHAPTERS,
     narration: {
       opening: "At the bottom of the garden…",
       discovery: "…something can hardly wait,",
-      exploration: "and it's all for you.",
+      exploration: "and every light is a wish for you.",
     },
     hint: "Drag to look around",
-    song: { src: "/audio/worlds/birthday-gift.mp3", title: "Pop Goes the Present" },
+    song: { src: "/audio/worlds/birthday-gift.mp3", title: "Light Up the Night" },
     Component: BirthdayGiftWorld,
     occasion: "birthday",
+    memories: { start: 46, end: 76 },
   },
   "wishing-cake": {
     id: "wishing-cake",

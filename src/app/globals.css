@@ -840,3 +840,24 @@ input[type="range"].volume::-moz-range-thumb {
 [data-occasion="birthday"] .text-gilded {
   background-image: linear-gradient(100deg, #ff8fab 0%, #ffd6a5 28%, #fff4f7 45%, #ffb3c6 62%, #ff8fab 100%);
 }
+
+/* Special memories: video bubbles drifting among the stars. */
+.memory-bubble {
+  animation: memory-in 1.6s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.memory-bubble-inner {
+  box-shadow:
+    0 0 0 2px rgb(255 228 190 / 0.75),
+    0 0 28px 6px rgb(255 170 215 / 0.45),
+    0 0 80px 10px rgb(160 140 255 / 0.25);
+  animation: memory-bob 6s ease-in-out infinite;
+  animation-delay: var(--bob-delay, 0s);
+}
+@keyframes memory-in {
+  from { opacity: 0; transform: scale(0.4) translateY(30px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes memory-bob {
+  0%, 100% { transform: translateY(-6px) rotate(-1deg); }
+  50% { transform: translateY(8px) rotate(1.2deg); }
+}

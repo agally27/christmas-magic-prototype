@@ -11,6 +11,7 @@ import { loadGreeting } from "@/config/loadGreeting";
 import { OCCASIONS, withExampleFor } from "@/config/occasions";
 import { Timeline } from "@/engine";
 import { Editor } from "./Editor";
+import { Memories } from "./Memories";
 import { Captions, GREETING_DELAY, GreetingReveal, IntroGate, Letterbox } from "./Overlays";
 import { useChapter } from "./useChapter";
 import { WORLDS, type WorldId } from "./worlds";
@@ -123,6 +124,7 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
       <World timeline={timeline} variant={config.globe} onReady={() => setWorldReady(true)} />
 
       <Letterbox active={inJourney} />
+      {world.memories && <Memories timeline={timeline} span={world.memories} src={config.memories} />}
       <Captions chapter={chapter} chapters={world.chapters} config={config} defaults={world.narration} />
       <GreetingReveal
         config={config}

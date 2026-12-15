@@ -19,6 +19,7 @@ export type TrackId =
   | "deck-the-halls"
   | "we-wish-you"
   | "silent-night"
+  | "light-up-the-night"
   | "none";
 
 /** What sits inside the snow globe (only the Snow Globe world uses it). */
@@ -58,6 +59,8 @@ export interface GreetingConfig {
   song?: string;
   /** What to call that song in the player. */
   songTitle?: string;
+  /** A short video of special memories, shown in bubbles by worlds that have a memories moment. */
+  memories?: string;
   /** A scene painted for this greeting from the sender's own description. */
   custom?: CustomScene;
 }
@@ -152,7 +155,7 @@ export const EXAMPLE_GREETING: GreetingConfig = {
   music: "story-song",
 };
 
-const TRACK_IDS: TrackId[] = ["story-song", "story-music", "starlight-waltz", "silent-snowfall", "jingle-bells", "deck-the-halls", "we-wish-you", "silent-night", "none"];
+const TRACK_IDS: TrackId[] = ["story-song", "story-music", "starlight-waltz", "silent-snowfall", "jingle-bells", "deck-the-halls", "we-wish-you", "silent-night", "light-up-the-night", "none"];
 
 const LIMITS = { name: 60, message: 400, subtitle: 120, narration: 120 } as const;
 
@@ -199,6 +202,7 @@ export function normaliseGreeting(
     voice: raw.voice === "" ? undefined : cleanAudioUrl(raw.voice) ?? base.voice,
     song: raw.song === "" ? undefined : cleanAudioUrl(raw.song) ?? base.song,
     songTitle: cleanText(raw.songTitle, LIMITS.subtitle) ?? (raw.song === "" ? undefined : base.songTitle),
+    memories: raw.memories === "" ? undefined : cleanAudioUrl(raw.memories) ?? base.memories,
     custom: "custom" in raw ? cleanCustomScene(raw.custom) : base.custom,
   };
 }

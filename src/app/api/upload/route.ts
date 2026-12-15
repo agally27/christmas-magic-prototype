@@ -6,11 +6,17 @@ import { storageMode } from "@/lib/storage";
 const LIMITS: Record<string, number> = {
   "voice/": 8 * 1024 * 1024,
   "song/": 20 * 1024 * 1024,
+  "memories/": 60 * 1024 * 1024,
 };
+
+/** Audio everywhere, except the memories folder, which takes short videos. */
+function typesFor(pathname: string) {
+  return pathname.startsWith("memories/") ? ["video/mp4", "video/quicktime", "video/webm"] : ["audio/*"];
+}
 
 function limitFor(pathname: string) {
   const folder = Object.keys(LIMITS).find((f) => pathname.startsWith(f));
-  if (!folder) throw new Error("Only voice messages and songs can be uploaded.");
+  if (!folder) throw new Error("Only voice messages, songs and memories videos can be uploaded.");
   return LIMITS[folder];
 }
 
@@ -25,7 +31,7 @@ export async function GET() {
 
 /**
  * Lets the studio upload a voice message or a song straight to Vercel Blob.
- * Only audio is accepted, size-capped, and each file gets a random,
+ * Only audio (and short videos for memories) is accepted, size-capped, and each file gets a random,
  * unguessable name. Works with both kinds of store: a read-write token
  * (client tokens) or OIDC (presigned upload URLs).
  */
@@ -39,7 +45,7 @@ export async function POST(request: Request) {
         body: body as HandleUploadPresignedBody,
         request,
         getSignedToken: async (pathname) => {
-          const options = { allowedContentTypes: ["audio/*"], maximumSizeInBytes: limitFor(pathname) };
+          const options = { allowedContentTypes: typesFor(pathname), maximumSizeInBytes: limitFor(pathname) };
           const token = await issueSignedToken({ pathname, operations: ["put"], validUntil: Date.now() + 10 * 60 * 1000, ...options });
           return { token, urlOptions: { ...options, addRandomSuffix: true } };
         },
@@ -50,7 +56,7 @@ export async function POST(request: Request) {
       body: body as HandleUploadBody,
       request,
       onBeforeGenerateToken: async (pathname) => ({
-        allowedContentTypes: ["audio/*"],
+        allowedContentTypes: typesFor(pathname),
         maximumSizeInBytes: limitFor(pathname),
         addRandomSuffix: true,
       }),
