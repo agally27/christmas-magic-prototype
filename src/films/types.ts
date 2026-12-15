@@ -132,4 +132,6 @@ export interface Film {
   shots: Shot[];
   /** Seconds before the end of the last shot that the greeting appears. */
   greetingLead: number;
+  /** Christmas unless set. */
+  occasion?: import("@/config/occasions").Occasion;
 }

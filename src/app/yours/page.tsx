@@ -7,8 +7,8 @@ import { originFromHeaders, resolveGreeting, toParams, type SearchParams } from 
 export async function generateMetadata({ searchParams }: { searchParams: SearchParams }): Promise<Metadata> {
   const config = await resolveGreeting(toParams(await searchParams));
   const origin = await originFromHeaders();
-  const title = shareTitle(config);
-  const description = `From ${config.senderName} · ${config.custom?.title ?? "A painted Christmas greeting"} · open with sound on`;
+  const title = shareTitle(config, config.custom?.occasion);
+  const description = `From ${config.senderName} · ${config.custom?.title ?? "A painted greeting"} · open with sound on`;
   const image = config.custom?.bg[0];
   return {
     metadataBase: new URL(origin),

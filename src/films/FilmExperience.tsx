@@ -8,6 +8,7 @@ import type { GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
 import { nameSize } from "@/cards/shared";
 import { soundtrack } from "@/audio/soundtrack";
+import { OCCASIONS, withExampleFor } from "@/config/occasions";
 import { FILMS, type FilmId } from "./films";
 import { Scene, filmLength } from "./Scene";
 import type { Film, Shot } from "./types";
@@ -44,8 +45,9 @@ export default function FilmExperience({ film: which }: { film: FilmId | Film })
 
   useEffect(() => {
     let cancelled = false;
-    loadGreeting(window.location.search).then((c) => {
+    loadGreeting(window.location.search).then((loaded) => {
       if (cancelled) return;
+      const c = withExampleFor(loaded, film.occasion ?? "christmas");
       setConfig(c);
       music.trackId = c.music;
       music.setCustomSong(
@@ -107,12 +109,12 @@ export default function FilmExperience({ film: which }: { film: FilmId | Film })
             <img src={film.shots[0].bg} alt="" className="absolute inset-0 h-full w-full object-cover" />
           )}
         </div>
-        {config && ended && <Letter config={config} />}
+        {config && ended && <Letter config={config} kicker={OCCASIONS[film.occasion ?? "christmas"].kicker} />}
       </div>
 
       {config && run === 0 && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_50%_50%,rgba(20,10,5,0.25),rgba(10,6,3,0.75))] px-6 text-center">
-          <p className="reveal font-sans text-[11px] font-light tracking-[0.5em] text-[#f6e6c4]/85 uppercase">A Christmas story for</p>
+          <p className="reveal font-sans text-[11px] font-light tracking-[0.5em] text-[#f6e6c4]/85 uppercase">{OCCASIONS[film.occasion ?? "christmas"].storyFor}</p>
           <h1 className="reveal mt-3 max-w-[92vw] px-4 py-1 font-script text-[clamp(3.4rem,12vw,7.5rem)] leading-[1.1] text-[#fff6e4] [text-shadow:0_4px_24px_rgba(0,0,0,0.6)]" style={{ animationDelay: "0.5s" }}>
             {config.recipientName}
           </h1>
@@ -174,14 +176,14 @@ function useScreenAspect() {
 }
 
 /** The message, on a cream card laid over the final painting. */
-function Letter({ config }: { config: GreetingConfig }) {
+function Letter({ config, kicker }: { config: GreetingConfig; kicker: string }) {
   const lines = config.message.split("\n");
   return (
     <div className="letter-stage absolute inset-0 z-[60] flex items-center justify-center p-[3%]">
       <div className="letter-in relative w-[min(calc(var(--u)*62),94cqw)] rounded-[calc(var(--u)*0.6)] bg-[#fbf5e8] px-[calc(var(--u)*5)] py-[calc(var(--u)*3.2)] text-center text-[#4a2a1c] shadow-[0_calc(var(--u)*2)_calc(var(--u)*6)_rgba(30,15,5,0.55)]">
         <div className="pointer-events-none absolute inset-[calc(var(--u)*1)] rounded-[calc(var(--u)*0.4)] border border-[#b8323a]/35" />
         <p className="font-script leading-none text-[#b8323a]" style={{ fontSize: "calc(var(--u) * 5.4)" }}>
-          Merry Christmas
+          {kicker}
         </p>
         <p className="mt-[calc(var(--u)*1.6)] font-script leading-tight text-[#6b2a1e]" style={{ fontSize: nameSize(`Dear ${config.recipientName},`, 3.6, 22).replace(/([\d.]+)cqw/, "calc(var(--u) * $1)") }}>
           Dear {config.recipientName},

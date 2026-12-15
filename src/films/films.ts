@@ -695,6 +695,8 @@ export interface PaintedCard {
   titleColor?: string;
   /** A short line under the name, e.g. a wish for the new year. */
   line?: string;
+  /** Christmas unless set. */
+  occasion?: import("@/config/occasions").Occasion;
 }
 
 

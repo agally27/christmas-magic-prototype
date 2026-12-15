@@ -7,9 +7,11 @@ import { MusicPlayer } from "@/audio/MusicPlayer";
 import { VoiceButton } from "@/audio/VoiceButton";
 import type { GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
+import { withExampleFor } from "@/config/occasions";
 import { CARDS, type CardDesign, type CardId } from "./designs";
 import { Envelope } from "./Envelope";
 import { SnowCanvas } from "./SnowCanvas";
+import { ConfettiCanvas } from "./ConfettiCanvas";
 
 /**
  * Plays a flat animated card: it glides in, tilts toward the pointer and
@@ -28,8 +30,9 @@ export default function CardExperience({ design: which }: { design: CardId | Car
 
   useEffect(() => {
     let cancelled = false;
-    loadGreeting(window.location.search).then((c) => {
+    loadGreeting(window.location.search).then((loaded) => {
       if (cancelled) return;
+      const c = withExampleFor(loaded, design.occasion ?? "christmas");
       setConfig(c);
       music.trackId = c.music;
       music.setCustomSong(...soundtrack(c, design.song, design.score));
@@ -94,7 +97,7 @@ export default function CardExperience({ design: which }: { design: CardId | Car
 
   return (
     <main className="fixed inset-0 overflow-hidden select-none" style={{ background: design.backdrop }}>
-      <SnowCanvas className="absolute inset-0" density={0.9} />
+      {design.occasion === "birthday" ? <ConfettiCanvas className="absolute inset-0" density={0.5} /> : <SnowCanvas className="absolute inset-0" density={0.9} />}
 
       {config && <Envelope config={config} theme={design.envelope} phase={envelope} onOpen={openEnvelope} />}
 

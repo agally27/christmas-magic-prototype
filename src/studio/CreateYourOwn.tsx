@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { cleanCustomScene, type CustomScene } from "@/config/greeting";
 import { OwnMusic, useUploadsEnabled } from "./SoundPicker";
+import type { Occasion } from "@/config/occasions";
 
 export interface Creation {
   description: string;
@@ -14,11 +15,19 @@ export interface Creation {
 
 export const EMPTY_CREATION: Creation = { description: "", kind: "card", ownMusic: false };
 
-const IDEAS = [
-  "Our little dog Biscuit in a red knitted jumper, waiting by the fire on Christmas Eve",
-  "A grandmother and her granddaughter building a snowman in a snowy cottage garden",
-  "A fox carrying a lantern through a moonlit forest to a party at a little tree house",
-];
+const IDEAS: Record<Occasion, string[]> = {
+  christmas: [
+    "Our little dog Biscuit in a red knitted jumper, waiting by the fire on Christmas Eve",
+    "A grandmother and her granddaughter building a snowman in a snowy cottage garden",
+    "A fox carrying a lantern through a moonlit forest to a party at a little tree house",
+  ],
+  birthday: [
+    "Our cat Pickle in a tiny party hat, sitting beside a big birthday cake in a sunny kitchen",
+    "A little boy in a red cape flying a kite shaped like a dragon over the hills on his birthday",
+    "A family of hedgehogs having a birthday picnic under a blossom tree, with bunting and lemonade",
+  ],
+};
+
 
 const STAGES = ["Reading your idea…", "Sketching the scene…", "Mixing the paints…", "Painting the background…", "Painting the characters…", "Adding the snow and the light…", "Composing the music…", "Nearly there…"];
 
@@ -30,6 +39,7 @@ const STAGES = ["Reading your idea…", "Sketching the scene…", "Mixing the pa
 export function CreateYourOwn({
   creation,
   onChange,
+  occasion,
   song,
   songTitle,
   recipientName,
@@ -38,7 +48,8 @@ export function CreateYourOwn({
   onSend,
 }: {
   creation: Creation;
-  onChange: (c: Creation) => void;
+  onChange: (c: Creation, forOccasion?: Occasion) => void;
+  occasion: Occasion;
   song?: string;
   songTitle?: string;
   recipientName: string;
@@ -64,6 +75,7 @@ export function CreateYourOwn({
   const tooShort = creation.description.trim().length < 8;
 
   const paint = async () => {
+    const startedFor = occasion;
     setError(null);
     setElapsed(0);
     setBusy(true);
@@ -71,12 +83,12 @@ export function CreateYourOwn({
       const res = await fetch("/api/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: creation.description, kind: creation.kind, music: creation.ownMusic ? "custom" : "default" }),
+        body: JSON.stringify({ description: creation.description, kind: creation.kind, music: creation.ownMusic ? "custom" : "default", occasion: startedFor }),
       });
       const json = (await res.json().catch(() => ({}))) as { scene?: unknown; error?: string };
       const scene = cleanCustomScene(json.scene);
       if (!res.ok || !scene) throw new Error(json.error || "Your scene couldn't be painted just now. Please try again.");
-      onChange({ ...creation, scene });
+      onChange({ ...creation, scene }, startedFor);
     } catch (e) {
       setError(e instanceof Error && e.message !== "Failed to fetch" ? e.message : "The connection dropped while painting. Please try again.");
     } finally {
@@ -98,7 +110,7 @@ export function CreateYourOwn({
             Describe it, and we&apos;ll paint it
           </h2>
           <p className="mt-1 max-w-xl font-sans text-sm font-light text-gold-100/60">
-            Tell us the scene you&apos;d love to send, in your own words. It&apos;s painted for you in the same hand-painted style as the cards below, and brought to life with snow, light and music.
+            Tell us the scene you&apos;d love to send, in your own words. It&apos;s painted for you in the same hand-painted style as the cards below, and brought to life with {occasion === "birthday" ? "confetti, sparkle" : "snow, light"} and music.
           </p>
 
           <label className="mt-5 block">
@@ -108,12 +120,12 @@ export function CreateYourOwn({
               value={creation.description}
               maxLength={500}
               disabled={busy}
-              placeholder={`For example: ${IDEAS[0]}`}
+              placeholder={`For example: ${IDEAS[occasion][0]}`}
               onChange={(e) => set({ description: e.target.value })}
             />
           </label>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {IDEAS.slice(1).map((idea) => (
+            {IDEAS[occasion].slice(1).map((idea) => (
               <button
                 key={idea}
                 type="button"
@@ -174,7 +186,7 @@ export function CreateYourOwn({
 
           {creation.ownMusic && (
             <div className="mt-3">
-              <OwnMusic song={song} songTitle={songTitle} recipientName={recipientName} onChange={onSong} />
+              <OwnMusic song={song} songTitle={songTitle} recipientName={recipientName} onChange={onSong} occasion={occasion} />
             </div>
           )}
 

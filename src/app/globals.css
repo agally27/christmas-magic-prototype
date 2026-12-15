@@ -708,3 +708,135 @@ input[type="range"].volume::-moz-range-thumb {
     --u: 1.9cqw;
   }
 }
+
+/* ---------- Birthday cards ---------- */
+
+/* Paper confetti thrown out from a point, then tumbling down. */
+@keyframes burst {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  30% {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--r)) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1.25), calc(var(--dy) + 80cqw)) rotate(calc(var(--r) * 3)) scale(1);
+    opacity: 0;
+  }
+}
+.burst {
+  opacity: 0;
+  animation: burst var(--dur, 3s) cubic-bezier(0.15, 0.6, 0.4, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Floats up from below into place (balloons). */
+@keyframes rise {
+  from {
+    transform: translateY(var(--from, 700px));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.rise {
+  transform: translateY(var(--from, 700px));
+  animation: rise var(--dur, 4s) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+/* Clouds drifting slowly to and fro. */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateX(-24px);
+  }
+  50% {
+    transform: translateX(24px);
+  }
+}
+.drift {
+  animation: drift var(--dur, 20s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+.fade-out {
+  animation: fade-out var(--dur, 0.6s) ease forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+/* One shooting star across the sky. */
+@keyframes shoot-once {
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-420px, 210px);
+    opacity: 0;
+  }
+}
+.shoot-once {
+  opacity: 0;
+  animation: shoot-once 1.4s cubic-bezier(0.4, 0, 0.8, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+
+/* The present's lid: a wobble, then off it pops. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20%,
+  60% {
+    transform: rotate(-4deg) translateY(-4px);
+  }
+  40%,
+  80% {
+    transform: rotate(4deg) translateY(-2px);
+  }
+}
+.shake {
+  animation: shake 0.5s ease-in-out 3;
+  animation-delay: var(--delay, 0s);
+}
+@keyframes lid-pop {
+  to {
+    transform: translate(-150px, -330px) rotate(-38deg);
+    opacity: 0;
+  }
+}
+.lid-pop {
+  animation: lid-pop 1.3s cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+  animation-delay: var(--delay, 0s);
+}
+.card-face svg .shake,
+.card-face svg .lid-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ---------- Birthday theme for the studio ---------- */
+
+[data-occasion="birthday"] {
+  --color-gold-100: #fff1f4;
+  --color-gold-200: #ffd0dc;
+  --color-gold-300: #ffa9c0;
+  --color-gold-400: #f280a2;
+}
+[data-occasion="birthday"] .text-gilded {
+  background-image: linear-gradient(100deg, #ff8fab 0%, #ffd6a5 28%, #fff4f7 45%, #ffb3c6 62%, #ff8fab 100%);
+}

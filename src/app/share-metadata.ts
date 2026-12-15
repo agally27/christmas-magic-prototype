@@ -44,7 +44,7 @@ export async function shareMetadata(format: FormatId, searchParams: SearchParams
   const config = await resolveGreeting(params);
   const origin = await originFromHeaders();
   const image = `${origin}/api/og?${new URLSearchParams({ ...Object.fromEntries(params), format }).toString()}`;
-  const title = shareTitle(config);
+  const title = shareTitle(config, FORMATS[format].occasion);
   const description = `From ${config.senderName} · ${FORMATS[format].title} · open with sound on`;
   return {
     metadataBase: new URL(origin),

@@ -2,6 +2,7 @@ import { PAINTED_CARDS, type PaintedCard, type PaintedCardId } from "@/films/fil
 import { Scene } from "@/films/Scene";
 import { CardBack, type FaceProps } from "./shared";
 import { StoryTitle } from "./storybook/kit";
+import { OCCASIONS } from "@/config/occasions";
 
 /**
  * Painted cards: one hand-painted portrait scene in which the characters act
@@ -20,7 +21,7 @@ export function frontFor(card: PaintedCard) {
         <Scene shots={[card.shot]} aspect={2 / 3} delay={1.6} paper={false} />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[34%] bg-gradient-to-b from-[rgba(20,12,30,0.45)] to-transparent" style={{ zIndex: 60 }} />
         <div className="absolute inset-0" style={{ zIndex: 61 }}>
-          <StoryTitle name={config.recipientName} at={card.titleAt} line={card.line} top="4%" glow="rgba(20,10,5,0.75)" />
+          <StoryTitle name={config.recipientName} at={card.titleAt} line={card.line} kicker={OCCASIONS[card.occasion ?? "christmas"].kicker} top="4%" glow="rgba(20,10,5,0.75)" />
         </div>
       </div>
     );

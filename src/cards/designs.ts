@@ -14,6 +14,8 @@ import { OwlsBack, OwlsFront } from "./OwlsCard";
 import { MouseBack, MouseFront } from "./MouseCard";
 import { FoxBack, FoxFront } from "./FoxCard";
 import { HedgehogBack, HedgehogFront } from "./HedgehogCard";
+import { BalloonsBack, BalloonsFront, CakeBack, CakeFront, PresentBack, PresentFront, WishBack, WishFront } from "./BirthdayCards";
+import type { Occasion } from "@/config/occasions";
 import {
   BadgerBack,
   BadgerFront,
@@ -37,7 +39,7 @@ import {
   WrenFront,
 } from "./PaintedCards";
 
-export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "village-lights" | "home-station";
+export type CardId = "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "owls" | "mouse" | "fox" | "hedgehog" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "village-lights" | "home-station" | "birthday-cake" | "birthday-balloons" | "birthday-wish" | "birthday-present";
 
 export interface CardDesign {
   id: CardId;
@@ -56,6 +58,8 @@ export interface CardDesign {
   score?: { src: string; title: string };
   /** Painted cards are shown with the painted films in the studio. */
   painted?: boolean;
+  /** Christmas unless set. */
+  occasion?: Occasion;
 }
 
 export const CARDS: Record<CardId, CardDesign> = {
@@ -340,5 +344,61 @@ export const CARDS: Record<CardId, CardDesign> = {
     song: { src: "/audio/painted/songs/home-station.mp3", title: "Coming Home for Christmas" },
     score: { src: "/audio/painted/home-station.mp3", title: "Home for Christmas" },
     painted: true,
+  },
+  "birthday-cake": {
+    id: "birthday-cake",
+    title: "The Birthday Cake",
+    tagline: "Bunting, a strawberry cake, and seven candles that light one by one before the confetti flies.",
+    path: "/cards/birthday-cake",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #5a2a44 0%, #2a1224 60%, #140812 100%)",
+    envelope: { paper: "#fff4ee", liner: "#ff8fab", ink: "#b8325a" },
+    Front: CakeFront,
+    Back: CakeBack,
+    song: { src: "/audio/birthday/songs/birthday-cake.mp3", title: "In the Candlelight" },
+    score: { src: "/audio/birthday/birthday-cake.mp3", title: "The Birthday Cake" },
+    occasion: "birthday",
+  },
+  "birthday-balloons": {
+    id: "birthday-balloons",
+    title: "Up, Up and Away",
+    tagline: "A sunny sky, rolling hills, and a bunch of balloons floating up to say happy birthday.",
+    path: "/cards/birthday-balloons",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #2a4a6e 0%, #142338 60%, #0a121e 100%)",
+    envelope: { paper: "#f4faff", liner: "#5ec8e5", ink: "#24508a" },
+    Front: BalloonsFront,
+    Back: BalloonsBack,
+    song: { src: "/audio/birthday/songs/birthday-balloons.mp3", title: "Up, Up and Away" },
+    score: { src: "/audio/birthday/birthday-balloons.mp3", title: "Balloons on the Breeze" },
+    occasion: "birthday",
+  },
+  "birthday-wish": {
+    id: "birthday-wish",
+    title: "Make a Wish",
+    tagline: "A cupcake on a starry hilltop: the candle is blown out, and a shooting star carries the wish away.",
+    path: "/cards/birthday-wish",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #232a5e 0%, #10143a 60%, #06081c 100%)",
+    envelope: { paper: "#f6f5ff", liner: "#2d3a7a", ink: "#2d3a7a" },
+    Front: WishFront,
+    Back: WishBack,
+    song: { src: "/audio/birthday/songs/birthday-wish.mp3", title: "Make a Wish Upon a Star" },
+    score: { src: "/audio/birthday/birthday-wish.mp3", title: "Make a Wish" },
+    occasion: "birthday",
+  },
+  "birthday-present": {
+    id: "birthday-present",
+    title: "The Present",
+    tagline: "A present wobbles, the lid pops off, and out burst streamers, sparkles and confetti.",
+    path: "/cards/birthday-present",
+    aspect: 5 / 7,
+    backdrop: "radial-gradient(ellipse at 50% 45%, #6e2a48 0%, #3a1226 60%, #1c0812 100%)",
+    envelope: { paper: "#fff6f2", liner: "#3fb6a8", ink: "#d0446f" },
+    Front: PresentFront,
+    Back: PresentBack,
+    song: { src: "/audio/birthday/songs/birthday-present.mp3", title: "Come to the Party" },
+    score: { src: "/audio/birthday/birthday-present.mp3", title: "The Present" },
+    occasion: "birthday",
   },
 };

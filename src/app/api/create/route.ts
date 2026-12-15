@@ -2,6 +2,7 @@ import { put } from "@vercel/blob";
 import sharp from "sharp";
 import { storageMode } from "@/lib/storage";
 import type { CustomMotion, CustomScene } from "@/config/greeting";
+import { occasionOf, type Occasion } from "@/config/occasions";
 
 // Painting two or three pictures and writing a score takes one to three minutes.
 export const maxDuration = 300;
@@ -50,6 +51,16 @@ const SPRITE_KEYED =
   "Hand-painted storybook character in soft gouache and acrylic, gentle painterly brushwork, warm soft light from the upper left, charming and expressive, classic English Christmas greeting card style. Shown whole from head to toe, standing, as a single isolated cut-out, centred with space around it, on a perfectly flat, uniform, pure magenta (#FF00FF) background: no ground, no snow underneath, no cast shadow, no frame, no text, and no magenta or pink anywhere on the character.";
 const SPRITE_KEYED_FLY = SPRITE_KEYED.replace("standing", "flying through the air");
 
+/** The prompts are written for Christmas; other occasions swap the words. */
+function forOccasion(text: string, occasion: Occasion) {
+  if (occasion === "christmas") return text;
+  return text
+    .replace(/Christmas greetings/g, "birthday greetings")
+    .replace(/Christmas/g, "birthday")
+    .replace("cosy and nostalgic", "joyful, cosy and nostalgic")
+    .replace(/no snow underneath/g, "nothing underneath");
+}
+
 const IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2";
 const TEXT_MODEL = process.env.OPENAI_TEXT_MODEL || "gpt-5.4-mini";
 
@@ -91,14 +102,14 @@ Rules:
 - Do not mention art style, text or lettering: that is added for you.`;
 }
 
-async function plan(description: string, kind: "card" | "film", key: string): Promise<Plan> {
+async function plan(description: string, kind: "card" | "film", occasion: Occasion, key: string): Promise<Plan> {
   const res = await fetch("https://api.openai.com/v1/responses", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: TEXT_MODEL,
       input: [
-        { role: "system", content: planningPrompt(kind) },
+        { role: "system", content: forOccasion(planningPrompt(kind), occasion) },
         { role: "user", content: description },
       ],
       text: { format: { type: "json_schema", name: "plan", schema: PLAN_SCHEMA, strict: true } },
@@ -142,20 +153,20 @@ async function paint(prompt: string, size: string, transparent: boolean, key: st
 let noTransparency = false;
 
 /** A cut-out character: painted on transparency where the model can, otherwise on magenta and keyed out. */
-async function paintSprite(description: string, motion: CustomMotion, key: string): Promise<Buffer> {
+async function paintSprite(description: string, motion: CustomMotion, occasion: Occasion, key: string): Promise<Buffer> {
   const flying = motion === "fly";
   // Walkers face the way they walk, so they don't go backwards.
   const facing = motion === "walk-right" ? " Seen side-on, facing and walking towards the right." : motion === "walk-left" ? " Seen side-on, facing and walking towards the left." : flying ? " Flying towards the right." : "";
   const character = description + facing;
   if (!noTransparency) {
     try {
-      return await paint(`${character} ${flying ? SPRITE_FLY : SPRITE}`, "1024x1024", true, key);
+      return await paint(`${character} ${forOccasion(flying ? SPRITE_FLY : SPRITE, occasion)}`, "1024x1024", true, key);
     } catch (e) {
       if (!(e instanceof Error && /transparent/i.test(e.message))) throw e;
       noTransparency = true;
     }
   }
-  const flat = await paint(`${character} ${flying ? SPRITE_KEYED_FLY : SPRITE_KEYED}`, "1024x1024", false, key);
+  const flat = await paint(`${character} ${forOccasion(flying ? SPRITE_KEYED_FLY : SPRITE_KEYED, occasion)}`, "1024x1024", false, key);
   return keyOut(flat);
 }
 
@@ -213,13 +224,13 @@ async function keyOut(input: Buffer): Promise<Buffer> {
   return sharp(data, { raw: { width: w, height: h, channels: 4 } }).png().toBuffer();
 }
 
-async function score(brief: string, seconds: number, key: string): Promise<ArrayBuffer | null> {
+async function score(brief: string, seconds: number, occasion: Occasion, key: string): Promise<ArrayBuffer | null> {
   const res = await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", {
     method: "POST",
     headers: { "xi-api-key": key, "Content-Type": "application/json" },
     body: JSON.stringify({
       model_id: "music_v2_5",
-      prompt: `Instrumental only, no vocals. An original, warm Christmas score for a hand-painted animated greeting card, gently building to a magical moment and ending softly. ${brief}`,
+      prompt: forOccasion(`Instrumental only, no vocals. An original, warm Christmas score for a hand-painted animated greeting card, gently building to a magical moment and ending softly. ${brief}`, occasion),
       music_length_ms: seconds * 1000,
       force_instrumental: true,
     }),
@@ -269,6 +280,7 @@ export async function POST(request: Request) {
   const description = typeof body.description === "string" ? body.description.replace(/\s+/g, " ").trim().slice(0, 500) : "";
   const kind = body.kind === "film" ? "film" : "card";
   const wantScore = body.music !== "custom";
+  const occasion = occasionOf(body.occasion);
   if (description.length < 8) return Response.json({ error: "Describe your scene in a few more words." }, { status: 400 });
 
   const visitor = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
@@ -281,14 +293,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    const p = await plan(description, kind, openai);
+    const p = await plan(description, kind, occasion, openai);
     const size = kind === "card" ? "1024x1536" : "2048x1152";
     const hasCharacter = p.character.trim().length > 0;
 
     const [backgrounds, sprite, music] = await Promise.all([
-      Promise.all(p.scenes.map((s) => paint(`${s} ${STYLE}`, size, false, openai))),
-      hasCharacter ? paintSprite(p.character, p.motion, openai).catch((e) => (console.error("sprite", e), null)) : null,
-      wantScore && eleven ? score(p.music, kind === "card" ? 40 : 45, eleven) : null,
+      Promise.all(p.scenes.map((s) => paint(`${s} ${forOccasion(STYLE, occasion)}`, size, false, openai))),
+      hasCharacter ? paintSprite(p.character, p.motion, occasion, openai).catch((e) => (console.error("sprite", e), null)) : null,
+      wantScore && eleven ? score(p.music, kind === "card" ? 40 : 45, occasion, eleven) : null,
     ]);
 
     // Pictures are stored as WebP: much smaller, so the card opens quickly.
@@ -310,6 +322,7 @@ export async function POST(request: Request) {
 
     const scene: CustomScene = {
       kind,
+      occasion,
       title: p.title,
       bg,
       sprite: spriteUrl,

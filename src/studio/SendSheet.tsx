@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import type { GreetingConfig } from "@/config/greeting";
 import { shareText, shareTitle } from "@/config/formats";
+import type { Occasion } from "@/config/occasions";
 
 /**
  * Every way to send a greeting: the phone's own share sheet first (it lists
@@ -14,16 +15,18 @@ export function SendSheet({
   formatTitle,
   path,
   config,
+  occasion = "christmas",
   onClose,
 }: {
   formatTitle: string;
   path: string;
   config: GreetingConfig;
+  occasion?: Occasion;
   onClose: () => void;
 }) {
   const url = `${window.location.origin}${path}`;
-  const title = shareTitle(config);
-  const text = shareText(config);
+  const title = shareTitle(config, occasion);
+  const text = shareText(config, occasion);
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";

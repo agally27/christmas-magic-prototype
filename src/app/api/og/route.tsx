@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { FORMATS, previewImage, type FormatId } from "@/config/formats";
+import { OCCASIONS } from "@/config/occasions";
 import { resolveGreeting } from "../../share-metadata";
 
 /**
@@ -25,10 +26,11 @@ export async function GET(request: Request) {
   }
 
   const name = config.recipientName;
+  const kicker = `A ${OCCASIONS[FORMATS[safeFormat].occasion ?? "christmas"].gift} for`.toUpperCase();
   const fonts = (
     await Promise.all([
       googleFont("Pinyon Script", 400, `${name}`),
-      googleFont("Cormorant Garamond", 500, `A CHRISTMAS GIFT FOR from ${config.senderName}`),
+      googleFont("Cormorant Garamond", 500, `${kicker} from ${config.senderName}`),
     ])
   ).filter((f): f is NonNullable<typeof f> => f !== null);
 
@@ -61,7 +63,7 @@ export async function GET(request: Request) {
             color: "#fbf1d9",
           }}
         >
-          <div style={{ fontFamily: "Cormorant Garamond", fontSize: 26, letterSpacing: 9, color: "#f3dca6" }}>A CHRISTMAS GIFT FOR</div>
+          <div style={{ fontFamily: "Cormorant Garamond", fontSize: 26, letterSpacing: 9, color: "#f3dca6" }}>{kicker}</div>
           <div style={{ fontFamily: "Pinyon Script", fontSize: nameSize, color: "#f6dfa3", lineHeight: 1.25, marginTop: 6 }}>{name}</div>
           <div style={{ width: 200, height: 2, marginTop: 10, background: "linear-gradient(90deg, rgba(231,194,122,0.9), rgba(231,194,122,0))" }} />
           <div style={{ fontFamily: "Cormorant Garamond", fontSize: 38, marginTop: 24, color: "#fbf1d9" }}>

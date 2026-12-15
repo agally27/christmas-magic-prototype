@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { CARDS, type CardDesign } from "@/cards/designs";
 import { SnowCanvas } from "@/cards/SnowCanvas";
+import { ConfettiCanvas } from "@/cards/ConfettiCanvas";
+import { OCCASIONS, OCCASION_IDS, withExampleFor, type Occasion } from "@/config/occasions";
 import { CreateYourOwn, EMPTY_CREATION, type Creation } from "./CreateYourOwn";
 import { SendSheet } from "./SendSheet";
 import { CustomAudio, TrackPicker } from "./SoundPicker";
@@ -22,6 +24,7 @@ interface Format {
   path: string;
   kind: "world" | "card";
   card?: CardDesign;
+  occasion: Occasion;
 }
 
 // Titles mirror src/experience/worlds.ts; kept here so the menu doesn't
@@ -33,6 +36,7 @@ const WORLD_FORMATS: Format[] = [
     tagline: "Snowfall, a glowing tree, a market and skaters on the frozen lake.",
     path: "/village",
     kind: "world",
+    occasion: "christmas",
   },
   {
     id: "lanterns",
@@ -40,6 +44,7 @@ const WORLD_FORMATS: Format[] = [
     tagline: "Northern lights, and a whole village releasing paper lanterns.",
     path: "/lanterns",
     kind: "world",
+    occasion: "christmas",
   },
   {
     id: "snow-globe",
@@ -47,6 +52,7 @@ const WORLD_FORMATS: Format[] = [
     tagline: "A candlelit keepsake. Choose what's inside, then tap to shake it.",
     path: "/snow-globe",
     kind: "world",
+    occasion: "christmas",
   },
   {
     id: "ice-palace",
@@ -54,6 +60,7 @@ const WORLD_FORMATS: Format[] = [
     tagline: "An avenue of snowy firs, and a frosted palace that lights up to its spires.",
     path: "/ice-palace",
     kind: "world",
+    occasion: "christmas",
   },
   {
     id: "forest",
@@ -61,6 +68,7 @@ const WORLD_FORMATS: Format[] = [
     tagline: "A snowy path through towering firs at dusk, fireflies and a great glowing tree.",
     path: "/forest",
     kind: "world",
+    occasion: "christmas",
   },
   {
     id: "cabin",
@@ -68,6 +76,7 @@ const WORLD_FORMATS: Format[] = [
     tagline: "A log cabin in the snowy woods, icicle lights, and a door that opens just for them.",
     path: "/cabin",
     kind: "world",
+    occasion: "christmas",
   },
   {
     id: "gift",
@@ -75,6 +84,7 @@ const WORLD_FORMATS: Format[] = [
     tagline: "A present in the snow unties itself and opens in a fountain of golden light.",
     path: "/gift",
     kind: "world",
+    occasion: "christmas",
   },
 ];
 
@@ -85,12 +95,13 @@ const cardFormat = (c: CardDesign): Format => ({
   path: c.path,
   kind: "card",
   card: c,
+  occasion: c.occasion ?? "christmas",
 });
 
 // Hand-painted films and cards, in the style of a traditional e-card.
 const FILM_FORMATS: Format[] = Object.values(FILMS)
   .filter((f) => !FORMATS[f.id as FormatId].hidden)
-  .map((f) => ({ id: f.id, title: f.title, tagline: f.tagline, path: `/films/${f.id}`, kind: "world" as const }));
+  .map((f) => ({ id: f.id, title: f.title, tagline: f.tagline, path: `/films/${f.id}`, kind: "world" as const, occasion: f.occasion ?? "christmas" }));
 const PAINTED_CARD_FORMATS: Format[] = Object.values(CARDS).filter((c) => c.painted).map(cardFormat);
 
 const CARD_FORMATS: Format[] = Object.values(CARDS).filter((c) => !c.painted).map(cardFormat);
@@ -133,22 +144,32 @@ type TabId = (typeof TABS)[number]["id"];
  * the formats. Nothing is stored on a server; the greeting travels inside
  * the link.
  */
-export function Studio() {
-  const [config, setConfig] = useState<GreetingConfig>(EXAMPLE_GREETING);
-  const [creation, setCreation] = useState<Creation>(EMPTY_CREATION);
+export function Studio({ initialOccasion = "christmas" }: { initialOccasion?: Occasion }) {
+  const [config, setConfig] = useState<GreetingConfig>(() => withExampleFor(EXAMPLE_GREETING, initialOccasion));
+  const [occasion, setOccasion] = useState<Occasion>(initialOccasion);
+  const [creations, setCreations] = useState<Record<Occasion, Creation>>({ christmas: EMPTY_CREATION, birthday: EMPTY_CREATION });
+  const creation = creations[occasion];
   const [tab, setTab] = useState<TabId>("films");
+  const theme = OCCASIONS[occasion];
+
+  // Each occasion keeps its own creation, so a Christmas scene never turns up on a birthday.
+  const creationKey = (o: Occasion) => (o === "christmas" ? CREATION_KEY : `${CREATION_KEY}:${o}`);
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(window.localStorage.getItem(CREATION_KEY) ?? "null");
-      if (saved && typeof saved === "object") {
-        setCreation({
-          description: typeof saved.description === "string" ? saved.description.slice(0, 500) : "",
-          kind: saved.kind === "film" ? "film" : "card",
-          ownMusic: saved.ownMusic === true,
-          scene: cleanCustomScene(saved.scene),
-        });
+      const loaded = { christmas: EMPTY_CREATION, birthday: EMPTY_CREATION };
+      for (const o of OCCASION_IDS) {
+        const saved = JSON.parse(window.localStorage.getItem(creationKey(o)) ?? "null");
+        if (saved && typeof saved === "object") {
+          loaded[o] = {
+            description: typeof saved.description === "string" ? saved.description.slice(0, 500) : "",
+            kind: saved.kind === "film" ? "film" : "card",
+            ownMusic: saved.ownMusic === true,
+            scene: cleanCustomScene(saved.scene),
+          };
+        }
       }
+      setCreations(loaded);
       const savedTab = window.localStorage.getItem(TAB_KEY);
       if (TABS.some((t) => t.id === savedTab)) setTab(savedTab as TabId);
     } catch {
@@ -156,10 +177,11 @@ export function Studio() {
     }
   }, []);
 
-  const changeCreation = (c: Creation) => {
-    setCreation(c);
+  // A painting started before switching occasion is saved to the one it was started in.
+  const changeCreation = (c: Creation, forOccasion: Occasion = occasion) => {
+    setCreations((all) => ({ ...all, [forOccasion]: c }));
     try {
-      window.localStorage.setItem(CREATION_KEY, JSON.stringify(c));
+      window.localStorage.setItem(creationKey(forOccasion), JSON.stringify(c));
     } catch {
       // Not essential.
     }
@@ -174,6 +196,31 @@ export function Studio() {
     }
   };
 
+  // Only the kinds of greeting this occasion has.
+  const tabs = TABS.map((t) => ({ ...t, formats: t.formats.filter((f) => f.occasion === occasion) })).filter((t) => t.formats.length > 0);
+  const activeTab = tabs.find((t) => t.id === tab) ?? tabs[0];
+
+  /**
+   * Switches between Christmas and birthday: the page's look, its address
+   * (/ or /birthday) and the formats on offer. An example message or closing
+   * line still as it came moves to the other occasion's example.
+   */
+  const chooseOccasion = (next: Occasion) => {
+    if (next === occasion) return;
+    const swapped = withExampleFor(config, next);
+    if (swapped !== config) update({ message: swapped.message, subtitle: swapped.subtitle });
+    setOccasion(next);
+    try {
+      window.history.replaceState(null, "", next === "christmas" ? "/" : `/${next}`);
+    } catch {
+      // Not essential.
+    }
+  };
+
+  useEffect(() => {
+    document.title = occasion === "christmas" ? "Christmas Magic" : `${OCCASIONS[occasion].label} · Christmas Magic`;
+  }, [occasion]);
+
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -185,7 +232,7 @@ export function Studio() {
           if (parsed.music === "starlight-waltz") parsed.music = "story-song";
           parsed.musicV2 = true;
         }
-        setConfig(normaliseGreeting(parsed));
+        setConfig(withExampleFor(normaliseGreeting(parsed), initialOccasion));
       }
     } catch {
       // Private mode or blocked storage: start from the example.
@@ -205,20 +252,23 @@ export function Studio() {
     });
   };
 
+  // Carols only suit Christmas; other occasions fall back to the format's own song.
+  const linkMusic = occasion === "christmas" || ["story-song", "story-music", "none"].includes(config.music) ? config.music : "story-song";
+
   const query = useMemo(() => {
-    const clean = normaliseGreeting({ ...config, subtitle: config.subtitle ?? "" });
+    const clean = normaliseGreeting({ ...config, music: linkMusic, subtitle: config.subtitle ?? "" });
     return `?g=${encodeConfig({ ...clean, narration: undefined })}`;
-  }, [config]);
+  }, [config, linkMusic]);
 
   // The sender's own creation carries its pictures in the link. Unless they
   // ticked "my own music", it plays the music written for it.
   const customQuery = useMemo(() => {
     if (!creation.scene) return null;
-    const clean = normaliseGreeting({ ...config, subtitle: config.subtitle ?? "", ...(creation.ownMusic ? {} : { song: "" }) });
+    const clean = normaliseGreeting({ ...config, music: linkMusic, subtitle: config.subtitle ?? "", ...(creation.ownMusic ? {} : { song: "" }) });
     return `?g=${encodeConfig({ ...clean, narration: undefined, custom: creation.scene })}`;
-  }, [config, creation]);
+  }, [config, creation, linkMusic]);
   const customFormat: Format | null = creation.scene
-    ? { id: "yours", title: creation.scene.title, tagline: "", path: "/yours", kind: creation.scene.kind === "film" ? "world" : "card" }
+    ? { id: "yours", title: creation.scene.title, tagline: "", path: "/yours", kind: creation.scene.kind === "film" ? "world" : "card", occasion }
     : null;
 
   const linkFor = (f: Format) => (f.id === "yours" ? `${f.path}${customQuery ?? query}` : `${f.path}${query}`);
@@ -229,26 +279,56 @@ export function Studio() {
   const previewConfig = useMemo(() => normaliseGreeting({ ...config, subtitle: config.subtitle ?? "" }), [config]);
 
   return (
-    <main className="fixed inset-0 overflow-x-hidden overflow-y-auto bg-night-950" style={{ background: "radial-gradient(ellipse at 50% -10%, #1d2350 0%, #0b0f2c 45%, #05071a 100%)" }}>
-      <SnowCanvas className="fixed inset-0" density={0.35} />
+    <main
+      data-occasion={occasion}
+      className="fixed inset-0 overflow-x-hidden overflow-y-auto bg-night-950 transition-[background] duration-700"
+      style={{ background: BACKGROUNDS[occasion] }}
+    >
+      {occasion === "birthday" ? <ConfettiCanvas className="fixed inset-0" density={0.28} /> : <SnowCanvas className="fixed inset-0" density={0.35} />}
 
-      <div className="relative mx-auto w-full max-w-6xl px-4 pt-[max(2.5rem,env(safe-area-inset-top))] pb-16 sm:px-8 sm:pt-16">
-        <header className="text-center">
+      <div className="relative mx-auto w-full max-w-6xl px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-16 sm:px-8 sm:pt-10">
+        {/* Christmas or birthday: the whole page changes with it. */}
+        <nav aria-label="Occasion" className="flex justify-center">
+          <div role="tablist" className="inline-flex gap-1 rounded-full border border-white/10 bg-white/[0.05] p-1 backdrop-blur-md">
+            {OCCASION_IDS.map((o) => {
+              const on = o === occasion;
+              return (
+                <button
+                  key={o}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  onClick={() => chooseOccasion(o)}
+                  className={`flex items-center gap-2 rounded-full px-4 py-2 font-sans text-[11px] tracking-[0.2em] uppercase transition sm:px-5 ${
+                    on ? "bg-gold-200/20 text-gold-100 ring-1 ring-gold-300/50" : "text-gold-100/55 hover:text-gold-100"
+                  }`}
+                >
+                  <OccasionIcon occasion={o} />
+                  {OCCASIONS[o].label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        <header className="mt-8 text-center">
           <p className="font-sans text-[11px] tracking-[0.5em] text-gold-200/70 uppercase">Christmas Magic</p>
-          <h1 className="text-gilded mt-3 font-script text-[clamp(2.8rem,8vw,5rem)] leading-[1.15]">Make a greeting</h1>
-          <p className="mx-auto mt-2 max-w-md font-serif text-lg text-gold-100/70 italic">
-            Paint your own, or write your greeting once and send it as any of the films, cards and worlds below.
-          </p>
+          <h1 key={occasion} className="reveal text-gilded mt-3 font-script text-[clamp(2.8rem,8vw,5rem)] leading-[1.15]">
+            {theme.heading}
+          </h1>
+          <p className="mx-auto mt-2 max-w-md font-serif text-lg text-gold-100/70 italic">{theme.intro}</p>
         </header>
 
         <div className="mt-10">
           <CreateYourOwn
+            key={occasion}
             creation={creation}
             onChange={changeCreation}
             song={config.song}
             songTitle={config.songTitle}
             recipientName={config.recipientName}
             onSong={update}
+            occasion={occasion}
             href={customFormat ? linkFor(customFormat) : null}
             onSend={() => customFormat && send(customFormat)}
           />
@@ -274,7 +354,7 @@ export function Studio() {
                 <input className="studio-field" value={config.subtitle ?? ""} maxLength={120} onChange={(e) => update({ subtitle: e.target.value })} />
               </Field>
               <Field label="Music" group>
-                <TrackPicker value={config.music} onChange={(music) => update({ music })} />
+                <TrackPicker value={config.music} occasion={occasion} onChange={(music) => update({ music })} />
               </Field>
               <Field label="Your voice and songs (optional)" group>
                 <CustomAudio
@@ -283,12 +363,13 @@ export function Studio() {
                   songTitle={config.songTitle}
                   greeting={{ recipientName: config.recipientName, senderName: config.senderName, message: config.message, subtitle: config.subtitle }}
                   onChange={update}
+                  occasion={occasion}
                 />
               </Field>
               <button
                 type="button"
                 onClick={() => {
-                  setConfig(EXAMPLE_GREETING);
+                  setConfig(withExampleFor(EXAMPLE_GREETING, occasion));
                   try {
                     window.localStorage.removeItem(STORAGE_KEY);
                   } catch {}
@@ -301,9 +382,9 @@ export function Studio() {
           </section>
 
           <div>
-            <div role="tablist" aria-label="Kinds of greeting" className="sticky top-0 z-20 flex gap-1.5 overflow-x-auto py-3 backdrop-blur-md [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:rounded-full sm:border sm:border-white/10 sm:bg-white/[0.04] sm:p-1.5 lg:static">
-              {TABS.map((t) => {
-                const on = t.id === tab;
+            <div role="tablist" aria-label="Kinds of greeting" hidden={tabs.length < 2} className="sticky top-0 z-20 flex gap-1.5 overflow-x-auto py-3 backdrop-blur-md [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:rounded-full sm:border sm:border-white/10 sm:bg-white/[0.04] sm:p-1.5 lg:static">
+              {tabs.map((t) => {
+                const on = t.id === activeTab.id;
                 return (
                   <button
                     key={t.id}
@@ -322,7 +403,7 @@ export function Studio() {
                 );
               })}
             </div>
-            {TABS.filter((t) => t.id === tab).map((t) => (
+            {[activeTab].map((t) => (
               <div key={t.id} id={`panel-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} className="mt-6">
                 <FormatGroup
                   title={t.title}
@@ -338,8 +419,25 @@ export function Studio() {
           </div>
         </div>
       </div>
-      {sending && <SendSheet formatTitle={sending.title} path={linkFor(sending)} config={previewConfig} onClose={() => setSending(null)} />}
+      {sending && <SendSheet formatTitle={sending.title} path={linkFor(sending)} config={previewConfig} occasion={occasion} onClose={() => setSending(null)} />}
     </main>
+  );
+}
+
+const BACKGROUNDS: Record<Occasion, string> = {
+  christmas: "radial-gradient(ellipse at 50% -10%, #1d2350 0%, #0b0f2c 45%, #05071a 100%)",
+  birthday: "radial-gradient(ellipse at 50% -10%, #7a2d63 0%, #3d1544 45%, #1a0a24 100%)",
+};
+
+function OccasionIcon({ occasion }: { occasion: Occasion }) {
+  return occasion === "christmas" ? (
+    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+      <path d="M10 2v16M3 6l14 8M17 6L3 14M8 3.5l2 2 2-2M8 16.5l2-2 2 2" />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 18h12v-6H4zM4 14.5c2 1.2 4-1.2 6 0s4-1.2 6 0M7 12V9M10 12V8M13 12V9M10 5.5c.9-.8.9-1.8 0-3-.9 1.2-.9 2.2 0 3z" />
+    </svg>
   );
 }
 

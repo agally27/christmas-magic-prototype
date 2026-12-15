@@ -1,10 +1,11 @@
 import type { GreetingConfig } from "./greeting";
+import { OCCASIONS, type Occasion } from "./occasions";
 
-export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "carol-singers" | "runaway-letter" | "lighthouse" | "gingerbread-mice" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "pub-crawl" | "frozen-lake" | "ice-rink" | "village-lights" | "home-station" | "snow-friend";
+export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "carol-singers" | "runaway-letter" | "lighthouse" | "gingerbread-mice" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "pub-crawl" | "frozen-lake" | "ice-rink" | "village-lights" | "home-station" | "snow-friend" | "birthday-cake" | "birthday-balloons" | "birthday-wish" | "birthday-present";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
 /** `hidden` formats still play from their link but are not offered in the studio. */
-export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card"; hidden?: boolean }> = {
+export const FORMATS: Record<FormatId, { title: string; path: string; kind: "world" | "card"; hidden?: boolean; occasion?: Occasion }> = {
   village: { title: "Winter Village", path: "/village", kind: "world" },
   lanterns: { title: "Lantern Night", path: "/lanterns", kind: "world" },
   "snow-globe": { title: "Snow Globe", path: "/snow-globe", kind: "world" },
@@ -47,6 +48,10 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   "wren-wreath": { title: "The Wren and the Wreath", path: "/cards/wren-wreath", kind: "card" },
   "village-lights": { title: "Lights in the Snow", path: "/cards/village-lights", kind: "card" },
   "home-station": { title: "Home for Christmas", path: "/cards/home-station", kind: "card" },
+  "birthday-cake": { title: "The Birthday Cake", path: "/cards/birthday-cake", kind: "card", occasion: "birthday" },
+  "birthday-balloons": { title: "Up, Up and Away", path: "/cards/birthday-balloons", kind: "card", occasion: "birthday" },
+  "birthday-wish": { title: "Make a Wish", path: "/cards/birthday-wish", kind: "card", occasion: "birthday" },
+  "birthday-present": { title: "The Present", path: "/cards/birthday-present", kind: "card", occasion: "birthday" },
 };
 
 /** Picture used for link previews and thumbnails, in /public/previews. */
@@ -56,10 +61,10 @@ export function previewImage(format: FormatId, config: Pick<GreetingConfig, "glo
 }
 
 /** The words that travel with the link. */
-export function shareTitle(config: GreetingConfig) {
-  return `A Christmas gift for ${config.recipientName}`;
+export function shareTitle(config: GreetingConfig, occasion: Occasion = "christmas") {
+  return `A ${OCCASIONS[occasion].gift} for ${config.recipientName}`;
 }
 
-export function shareText(config: GreetingConfig) {
-  return `${config.recipientName}, ${config.senderName} sent you a little Christmas gift ✨ Open it with your sound on:`;
+export function shareText(config: GreetingConfig, occasion: Occasion = "christmas") {
+  return `${config.recipientName}, ${config.senderName} sent you a little ${OCCASIONS[occasion].gift} ✨ Open it with your sound on:`;
 }

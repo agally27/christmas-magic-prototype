@@ -1,4 +1,4 @@
-import type { FormatId } from "@/config/formats";
+import { FORMATS, type FormatId } from "@/config/formats";
 
 /**
  * Personalised songs, written with ElevenLabs Music. Each scene has its own
@@ -339,6 +339,34 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Fly with me tonight,\nover the rooftops, over the snow,\n{N}, {N}, this is for you,\nhold my hand and off we go",
     outro: "Morning comes, my friend is here,\nMerry Christmas, {N}",
   },
+  "birthday-cake": {
+    timing: CARD,
+    intro: "Hush now, tiptoe, here we go,\nseven candles in a row",
+    verse: "Strawberries and cream on top,\nbunting strung from wall to wall,\none little light for every year,\nthe sweetest cake of all",
+    chorus: "Happy birthday, make a wish,\n{N}, {N}, this is for you,\nevery candle burning bright,\nmay your every wish come true",
+    outro: "Blow them out and make a wish,\nhappy birthday, {N}",
+  },
+  "birthday-balloons": {
+    timing: CARD,
+    intro: "Hold on tight, up we go,\nballoons are dancing high and low",
+    verse: "Red and yellow, blue and green,\nthe finest bunch you've ever seen,\nover the meadow, over the hill,\nfloating higher, higher still",
+    chorus: "Up, up and away,\n{N}, it's your birthday,\nfloating on a sunny breeze,\nhigher than the tallest trees",
+    outro: "Up, up and away,\nhappy birthday, {N}",
+  },
+  "birthday-wish": {
+    timing: CARD,
+    intro: "Close your eyes and make a wish,\nunder the stars on a night like this",
+    verse: "High up on the hill tonight,\none little candle, one little light,\nthe moon is listening, stars are too,\nwhatever you wish for, may it come true",
+    chorus: "Make a wish upon a star,\n{N}, {N}, wherever you are,\nhappy birthday, shining bright,\nall your dreams come true tonight",
+    outro: "Make a wish and hold it tight,\nhappy birthday, {N}",
+  },
+  "birthday-present": {
+    timing: CARD,
+    intro: "Wrapped in ribbon, tied with love,\na little something just because",
+    verse: "Give it a shake, give it a spin,\nwhat could be hiding in?\nthe lid pops off, the streamers fly,\nconfetti tumbling from the sky",
+    chorus: "Come to the party, come and stay,\n{N}, {N}, it's your day,\nthe best of friends, the sweetest day,\nhappy birthday, hip hooray",
+    outro: "The sweetest day,\nhappy birthday, {N}",
+  },
 };
 
 /** Keeps a name singable and safe to put in lyrics. */
@@ -353,9 +381,13 @@ export function singableName(name: string) {
 /** The ElevenLabs composition plan for a scene, style and name. */
 export function compositionPlan(format: FormatId, style: SongStyle, name: string) {
   const song = SONGBOOK[format];
-  const base = SONG_STYLES[style].styles;
+  const birthday = FORMATS[format].occasion === "birthday";
+  // Birthday songs keep the style but lose the Christmas sounds.
+  const base = SONG_STYLES[style].styles.map((s) =>
+    !birthday ? s : s === "christmas" ? "birthday song" : s === "sleigh bells" ? "glockenspiel" : s === "jingle bells" ? "handclaps" : s,
+  );
   const lyric = (s: string) => s.replace(/\{N\}/g, name);
-  const avoid = ["dark", "sad", "aggressive", "rap", "heavy metal", "distorted"];
+  const avoid = ["dark", "sad", "aggressive", "rap", "heavy metal", "distorted", ...(birthday ? ["christmas", "sleigh bells"] : [])];
   const sections = [
     { tag: "Intro", text: lyric(song.intro), styles: [...base, "soft", "sparse", "gentle start"], avoid: [...avoid, "loud drums"] },
     { tag: "Verse", text: lyric(song.verse), styles: ["building", "warm", ...base.slice(0, 3)], avoid },

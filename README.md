@@ -229,6 +229,16 @@ In the song box the sender can tap **Write a song**, pick the scene that inspire
 
 **Setup:** the same `ELEVENLABS_API_KEY`, which also needs the *Music* permission. Check that your ElevenLabs plan allows commercial use of generated music before selling songs.
 
+## Occasions: Christmas and birthdays
+
+The studio has a Christmas / Birthday switch at the top; `/birthday` opens it on birthdays. Switching changes the whole page: the background (snow or confetti), the colour theme (gold or rose, by redefining the `--color-gold-*` tokens under `[data-occasion]` in `globals.css`), the heading, the example message, the formats on offer, the music choices (no carols on birthdays) and the song writer's scenes.
+
+Every format belongs to an occasion (`occasion` on `FORMATS`, card designs, painted cards and films; Christmas when unset). The players take their words from it, via `src/config/occasions.ts`: "Happy Birthday" instead of "Merry Christmas", "A birthday story for", the letter's heading, and the share text and link preview ("A birthday surprise for Kelly"). A birthday card opened without a greeting shows the birthday example, not the Christmas one.
+
+Birthday cards so far are drawn in code (`src/cards/BirthdayCards.tsx`): **The Birthday Cake**, **Up, Up and Away**, **Make a Wish** and **The Present**, each with its own song and instrumental score in `public/audio/birthday`. "Create your own" also works for birthdays: the planner, house style and score prompts are switched to birthdays, and the custom scenes have coloured sparkles instead of snow.
+
+To add another occasion: add it to `OCCASIONS`, give its formats `occasion`, and add a background in the studio's `BACKGROUNDS` and a colour block in `globals.css`.
+
 ## Create your own
 
 At the top of the studio, the sender describes a scene in their own words and picks a **painted card** or an **animated film**. `/api/create` then:

@@ -74,6 +74,16 @@ function sparkleAt(scene: CustomScene, w: number, ground: number, paintingAspect
   return { x, y: clamp(y, 15, 85), at, spread: Math.max(6, w * 0.6), count: 26 };
 }
 
+/** Birthdays have no snow; instead coloured sparkles burst across the scene. */
+const PARTY = ["#ff8fab", "#ffd166", "#7bdff2", "#b8f2a6", "#cdb4ff"];
+function partySparkles(scene: CustomScene, times: number[]): Sparkle[] {
+  if (scene.occasion !== "birthday") return [];
+  return times.flatMap((at, i) =>
+    PARTY.slice(0, 3).map((color, k) => ({ x: 25 + ((i * 3 + k) * 23) % 55, y: 22 + ((i + k) * 17) % 30, at: at + k * 0.3, spread: 12, count: 18, color })),
+  );
+}
+const snowFor = (scene: CustomScene, amount: number) => (scene.occasion === "birthday" ? 0 : amount);
+
 export function buildCustomCard(scene: CustomScene): PaintedCard {
   const aspect = 2 / 3;
   const ground = 91;
@@ -83,19 +93,23 @@ export function buildCustomCard(scene: CustomScene): PaintedCard {
     score: scene.score ?? "",
     scoreTitle: scene.title,
     titleAt: 7.5,
+    occasion: scene.occasion,
     shot: {
       bg: scene.bg[0],
       aspect,
       dur: 40,
       fade: 0.01,
-      snow: 0.7,
+      snow: snowFor(scene, 0.7),
       rays: 0.25,
       cam: [
         { t: 0, x: 50, y: 62, s: 1.28 },
         { t: 7, x: 50, y: 50, s: 1, ease: "cubic-bezier(0.4, 0, 0.3, 1)" },
       ],
       actors: scene.sprite ? [arrival(scene, w, ground, arrive[0], arrive[1])] : [],
-      sparkles: scene.sprite ? [sparkleAt(scene, w, ground, aspect, arrive[1])] : [{ x: 50, y: 45, at: 4, spread: 14, count: 30 }],
+      sparkles: [
+        ...(scene.sprite ? [sparkleAt(scene, w, ground, aspect, arrive[1])] : [{ x: 50, y: 45, at: 4, spread: 14, count: 30 }]),
+        ...partySparkles(scene, [7.2]),
+      ],
     },
   };
 }
@@ -108,7 +122,7 @@ export function buildCustomFilm(scene: CustomScene): Film {
     bg: scene.bg[0],
     aspect,
     dur: 22,
-    snow: 1,
+    snow: snowFor(scene, 1),
     cam: [
       { t: 0, x: 40, y: 56, s: 1.3 },
       { t: 21, x: 56, y: 54, s: 1.08, ease: "ease-in-out" },
@@ -121,7 +135,7 @@ export function buildCustomFilm(scene: CustomScene): Film {
     aspect,
     dur: 21,
     fade: 2.5,
-    snow: 0.6,
+    snow: snowFor(scene, 0.6),
     rays: 0.4,
     cam: [
       { t: 0, x: 50, y: 52, s: 1.22 },
@@ -137,6 +151,7 @@ export function buildCustomFilm(scene: CustomScene): Film {
     sparkles: [
       { x: 50, y: 35, at: 3, spread: 18, count: 30 },
       { x: 54, y: 50, at: 9, spread: 12, count: 24 },
+      ...partySparkles(scene, [4, 12]),
     ],
   };
   return {
@@ -148,6 +163,7 @@ export function buildCustomFilm(scene: CustomScene): Film {
     score: scene.score ?? "",
     scoreTitle: scene.title,
     backdrop: "#1a120e",
+    occasion: scene.occasion,
     shots: [first, last],
     greetingLead: 9,
   };

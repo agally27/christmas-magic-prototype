@@ -6,6 +6,8 @@
  * future SaaS platform this is what a database row / API response produces.
  */
 
+import { occasionOf, type Occasion } from "./occasions";
+
 export type TrackId =
   /** The format's own song (painted stories), otherwise Starlight Waltz. The default. */
   | "story-song"
@@ -78,6 +80,8 @@ export interface CustomScene {
   motion?: CustomMotion;
   /** Instrumental score written for the scene. */
   score?: string;
+  /** Christmas unless set. */
+  occasion?: Occasion;
 }
 
 export type CustomMotion = "walk-left" | "walk-right" | "fly" | "stand";
@@ -129,6 +133,7 @@ export function cleanCustomScene(value: unknown): CustomScene | undefined {
     spriteAspect: sprite ? (aspect ?? 0.7) : undefined,
     motion: MOTIONS.includes(raw.motion as CustomMotion) ? (raw.motion as CustomMotion) : "stand",
     score: cleanAudioUrl(raw.score),
+    occasion: occasionOf(raw.occasion),
   };
 }
 

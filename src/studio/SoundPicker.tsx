@@ -8,12 +8,16 @@ import { startRecording, type Recording } from "./recorder";
 import { NARRATOR, narrationScript, type NarrationInput } from "@/audio/narration";
 import { SONG_STYLES, type SongStyle } from "@/audio/songbook";
 import { FORMATS, type FormatId } from "@/config/formats";
+import type { Occasion } from "@/config/occasions";
 
 /**
  * Built-in soundtrack picker. Tapping a song chooses it and plays a preview;
  * tapping the playing song again stops it.
  */
-export function TrackPicker({ value, onChange }: { value: TrackId; onChange: (id: TrackId) => void }) {
+/** Tunes that suit any occasion; the rest are Christmas carols. */
+const ANY_OCCASION: TrackId[] = ["story-song", "story-music", "none"];
+
+export function TrackPicker({ value, onChange, occasion = "christmas" }: { value: TrackId; onChange: (id: TrackId) => void; occasion?: Occasion }) {
   const engine = useMemo(() => new MusicEngine(), []);
   const [previewing, setPreviewing] = useState<TrackId | null>(null);
   const playing = useSyncExternalStore(
@@ -51,7 +55,7 @@ export function TrackPicker({ value, onChange }: { value: TrackId; onChange: (id
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        {(Object.keys(TRACKS) as TrackId[]).map((id) => {
+        {(Object.keys(TRACKS) as TrackId[]).filter((id) => occasion === "christmas" || ANY_OCCASION.includes(id)).map((id) => {
           const selected = value === id;
           const live = previewing === id && playing;
           return (
@@ -82,9 +86,13 @@ export function TrackPicker({ value, onChange }: { value: TrackId; onChange: (id
       </div>
       {story && (
         <p className="mt-2 font-sans text-[12px] leading-relaxed font-light text-gold-100/55">
-          {value === "story-song"
-            ? "Each painted story plays the song written for it. Other formats play Starlight Waltz."
-            : "Each painted story plays its own orchestral music. Other formats play Starlight Waltz."}{" "}
+          {occasion === "birthday"
+            ? value === "story-song"
+              ? "Each birthday card plays the song written for it."
+              : "Each birthday card plays its own music, without words."
+            : value === "story-song"
+              ? "Each painted story plays the song written for it. Other formats play Starlight Waltz."
+              : "Each painted story plays its own orchestral music. Other formats play Starlight Waltz."}{" "}
           A song you make or upload below plays instead.
         </p>
       )}
@@ -195,12 +203,14 @@ export function CustomAudio({
   songTitle,
   greeting,
   onChange,
+  occasion = "christmas",
 }: {
   voice?: string;
   song?: string;
   songTitle?: string;
   /** The words the narrator would read. */
   greeting: NarrationInput;
+  occasion?: Occasion;
   onChange: (patch: { voice?: string; song?: string; songTitle?: string }) => void;
 }) {
   const status = useUploadsEnabled();
@@ -215,6 +225,7 @@ export function CustomAudio({
         value={song}
         title={songTitle}
         recipientName={status.songs ? greeting.recipientName : undefined}
+        occasion={occasion}
         onChange={(s, t) => onChange({ song: s, songTitle: t })}
       />
     </div>
@@ -227,18 +238,20 @@ export function OwnMusic({
   songTitle,
   recipientName,
   onChange,
+  occasion = "christmas",
 }: {
   song?: string;
   songTitle?: string;
   recipientName: string;
   onChange: (patch: { song?: string; songTitle?: string }) => void;
+  occasion?: Occasion;
 }) {
   const status = useUploadsEnabled();
   if (status === null) return null;
   if (!status.enabled) {
     return <p className="font-serif text-[15px] leading-snug text-gold-100/45 italic">Adding your own music is coming soon.</p>;
   }
-  return <OwnSong value={song} title={songTitle} recipientName={status.songs ? recipientName : undefined} onChange={(s, t) => onChange({ song: s, songTitle: t })} />;
+  return <OwnSong value={song} title={songTitle} recipientName={status.songs ? recipientName : undefined} occasion={occasion} onChange={(s, t) => onChange({ song: s, songTitle: t })} />;
 }
 
 function VoiceMessage({
@@ -436,18 +449,22 @@ function VoiceMessage({
 }
 
 /** Scenes to write a song for. */
-const SONG_SCENES = (Object.keys(FORMATS) as FormatId[]).filter((id) => !FORMATS[id].hidden).map((id) => ({ id, title: FORMATS[id].title, kind: FORMATS[id].kind }));
+const SONG_SCENES = (Object.keys(FORMATS) as FormatId[])
+  .filter((id) => !FORMATS[id].hidden)
+  .map((id) => ({ id, title: FORMATS[id].title, kind: FORMATS[id].kind, occasion: FORMATS[id].occasion ?? "christmas" }));
 
 function OwnSong({
   value,
   title,
   recipientName,
   onChange,
+  occasion,
 }: {
   value?: string;
   title?: string;
   /** Set when the server can write songs. */
   recipientName?: string;
+  occasion: Occasion;
   onChange: (url: string | undefined, title?: string) => void;
 }) {
   const [percent, setPercent] = useState<number | null>(null);
@@ -455,7 +472,12 @@ function OwnSong({
   const input = useRef<HTMLInputElement>(null);
   const [writing, setWriting] = useState(false);
   const [composer, setComposer] = useState(false);
-  const [scene, setScene] = useState<FormatId>("village");
+  const scenes = SONG_SCENES.filter((s) => s.occasion === occasion);
+  const [scene, setScene] = useState<FormatId>(scenes[0]?.id ?? "village");
+  // Switching occasion picks a scene from the new one.
+  useEffect(() => {
+    if (!scenes.some((s) => s.id === scene)) setScene(scenes[0]?.id ?? "village");
+  }, [occasion]); // eslint-disable-line react-hooks/exhaustive-deps
   const [style, setStyle] = useState<SongStyle>("magical");
   // Which scene the current song was written for, if it was written here.
   const [writtenFor, setWrittenFor] = useState<FormatId | null>(null);
@@ -518,15 +540,17 @@ function OwnSong({
           <label className="block">
             <span className="font-sans text-[11px] tracking-[0.14em] text-gold-100/60 uppercase">Inspired by</span>
             <select className="studio-field mt-1 w-full" value={scene} onChange={(e) => setScene(e.target.value as FormatId)}>
+              {scenes.some((s) => s.kind === "world") && (
               <optgroup label="Cinematic worlds (timed to the animation)">
-                {SONG_SCENES.filter((s) => s.kind === "world").map((s) => (
+                {scenes.filter((s) => s.kind === "world").map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title}
                   </option>
                 ))}
               </optgroup>
+              )}
               <optgroup label="Animated cards">
-                {SONG_SCENES.filter((s) => s.kind === "card").map((s) => (
+                {scenes.filter((s) => s.kind === "card").map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.title}
                   </option>
