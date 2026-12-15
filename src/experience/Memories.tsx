@@ -60,8 +60,6 @@ export function Memories({ timeline, span, src }: { timeline: Timeline; span: { 
 
   return (
     <div className="pointer-events-none absolute inset-0 z-20">
-      {/* Preload while the lights are still flying, so the first bubble starts at once. */}
-      <link rel="preload" as="video" href={src} />
       {active && t >= TITLE_AT && (
         <div className="absolute inset-0 flex items-center justify-center px-6">
           <h2
