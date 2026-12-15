@@ -24,7 +24,22 @@ export function SendSheet({
   occasion?: Occasion;
   onClose: () => void;
 }) {
-  const url = `${window.location.origin}${path}`;
+  // Greeting links are long (everything is packed into them), so ask for a
+  // short one; until it arrives, or if short links aren't available, use the long one.
+  const [short, setShort] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/short", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { path?: string } | null) => {
+        if (!cancelled && j?.path) setShort(j.path);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [path]);
+  const url = `${window.location.origin}${short ?? path}`;
   const title = shareTitle(config, occasion);
   const text = shareText(config, occasion);
   const [qr, setQr] = useState<string | null>(null);
