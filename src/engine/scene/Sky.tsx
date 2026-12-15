@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { worldUniforms } from "../materials/shared";
 import { PALETTE } from "../palette";
@@ -27,7 +28,7 @@ export interface SkyLook {
   clouds?: number;
 }
 
-export function Sky({ aurora = 0, look = {} }: { aurora?: number; look?: SkyLook }) {
+export function Sky({ aurora = 0, look = {}, auroraAt }: { aurora?: number; look?: SkyLook; auroraAt?: (seq: number) => number }) {
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -153,6 +154,10 @@ export function Sky({ aurora = 0, look = {} }: { aurora?: number; look?: SkyLook
     [],
   );
   material.uniforms.uAurora.value = aurora;
+  // Northern lights that come and go with the sequence.
+  useFrame(() => {
+    if (auroraAt) material.uniforms.uAurora.value = auroraAt(worldUniforms.uSeq.value);
+  });
 
   return (
     <mesh material={material} frustumCulled={false} renderOrder={-10}>

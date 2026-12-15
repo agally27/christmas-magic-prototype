@@ -25,7 +25,10 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
   const world = WORLDS[worldId];
   const World = world.Component;
   const occasion = world.occasion ?? "christmas";
-  const timeline = useMemo(() => new Timeline(world.chapters), [world]);
+  // Worlds that follow their song wait to learn its length, then plan to it.
+  const [songLength, setSongLength] = useState<{ resolved: boolean; seconds?: number }>({ resolved: !world.plan });
+  const plan = useMemo(() => (world.plan && songLength.resolved ? world.plan(songLength.seconds) : null), [world, songLength]);
+  const timeline = useMemo(() => new Timeline(plan ? plan.chapters : world.chapters), [world, plan]);
   const music = useMemo(() => new MusicEngine(), []);
   const chapter = useChapter(timeline);
 
@@ -41,15 +44,6 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
     const params = new URLSearchParams(window.location.search);
     setEditMode(params.has("edit"));
     setAudioDebug(params.get("debug") === "audio");
-    // `?at=30` previews a moment of the sequence (music waits for a tap).
-    const at = params.get("at");
-    if (at !== null && !Number.isNaN(Number(at))) {
-      timeline.seek(Number(at));
-      setStarted(true);
-    }
-    if (process.env.NODE_ENV !== "production") {
-      (window as unknown as { __timeline: Timeline }).__timeline = timeline;
-    }
     let cancelled = false;
     loadGreeting(window.location.search).then((c) => {
       if (cancelled) return;
@@ -61,7 +55,20 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
       cancelled = true;
       music.dispose();
     };
-  }, [music, timeline, occasion]);
+  }, [music, occasion]);
+
+  useEffect(() => {
+    if (!songLength.resolved) return;
+    // `?at=30` previews a moment of the sequence (music waits for a tap).
+    const at = new URLSearchParams(window.location.search).get("at");
+    if (at !== null && !Number.isNaN(Number(at))) {
+      timeline.seek(Number(at));
+      setStarted(true);
+    }
+    if (process.env.NODE_ENV !== "production") {
+      (window as unknown as { __timeline: Timeline }).__timeline = timeline;
+    }
+  }, [timeline, songLength.resolved]);
 
   // Live edits to the music choice switch tracks without a reload.
   useEffect(() => {
@@ -75,6 +82,32 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
     music.setCustomSong(songSrc, songTitle);
     music.setVoice(config.voice);
   }, [songSrc, songTitle, config.voice, music]);
+
+  // How long the song is, for worlds that stretch to fit it.
+  useEffect(() => {
+    if (!world.plan || !configLoaded) return;
+    if (!songSrc) {
+      setSongLength({ resolved: true });
+      return;
+    }
+    let done = false;
+    const audio = new Audio();
+    const finish = (seconds?: number) => {
+      if (done) return;
+      done = true;
+      setSongLength({ resolved: true, seconds: seconds && Number.isFinite(seconds) ? seconds : undefined });
+    };
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => finish(audio.duration);
+    audio.onerror = () => finish();
+    audio.src = songSrc;
+    const id = setTimeout(() => finish(), 8000);
+    return () => {
+      done = true;
+      clearTimeout(id);
+      audio.src = "";
+    };
+  }, [world, configLoaded, songSrc]);
 
   const begin = useCallback(() => {
     // This runs inside the click: the only moment audio is allowed to start.
@@ -121,18 +154,24 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-night-950 select-none">
-      <World timeline={timeline} variant={config.globe} onReady={() => setWorldReady(true)} />
+      <World timeline={timeline} variant={config.globe} length={plan?.length} onReady={() => setWorldReady(true)} />
 
       <Letterbox active={inJourney} />
-      {world.memories && <Memories timeline={timeline} span={world.memories} src={config.memories} />}
-      <Captions chapter={chapter} chapters={world.chapters} config={config} defaults={world.narration} />
+      {(plan ?? world).memories && <Memories timeline={timeline} span={(plan ?? world).memories!} src={config.memories} />}
+      {/* Long songs end among the stars: the scene fades back behind the message. */}
+      {plan?.fadeOut && (
+        <div
+          className={`pointer-events-none absolute inset-0 z-[15] bg-[#05030d] transition-opacity duration-[7000ms] ${showGreeting ? "opacity-55" : "opacity-0"}`}
+        />
+      )}
+      <Captions chapter={chapter} chapters={timeline.chapters} config={config} defaults={world.narration} />
       <GreetingReveal
         config={config}
         visible={showGreeting}
         extra={config.voice ? <VoiceButton engine={music} senderName={config.senderName} visible /> : undefined}
       />
 
-      <IntroGate kicker={OCCASIONS[occasion].worldFor} config={config} ready={worldReady && configLoaded} visible={!started} onBegin={begin} />
+      <IntroGate kicker={OCCASIONS[occasion].worldFor} config={config} ready={worldReady && configLoaded && songLength.resolved} visible={!started} onBegin={begin} />
 
       {/* Top-right controls: music and a quiet skip / replay. */}
       <div className="pointer-events-none absolute top-0 right-0 z-40 flex items-center gap-3 p-[max(1rem,env(safe-area-inset-top))] sm:p-6">

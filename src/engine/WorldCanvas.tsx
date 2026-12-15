@@ -19,6 +19,8 @@ export interface WorldProps {
   onReady?: () => void;
   /** World-specific scene choice, e.g. what is inside the snow globe. */
   variant?: string;
+  /** Seconds the sequence should last, for worlds that follow their song. */
+  length?: number;
 }
 
 interface WorldCanvasProps extends WorldProps {

@@ -5,10 +5,10 @@ import type { Timeline } from "@/engine";
 
 /** Where each bubble floats, and when it appears (seconds after the span starts). */
 const BUBBLES = [
-  { at: 4.5, cls: "landscape:top-[13%] landscape:left-[9%] portrait:top-[10%] portrait:left-[5%]" },
-  { at: 9, cls: "landscape:top-[11%] landscape:right-[10%] portrait:top-[24%] portrait:right-[5%]" },
-  { at: 13.5, cls: "landscape:bottom-[12%] landscape:left-[21%] portrait:bottom-[25%] portrait:left-[6%]" },
-  { at: 18, cls: "landscape:bottom-[14%] landscape:right-[19%] portrait:bottom-[10%] portrait:right-[7%]" },
+  { cls: "landscape:top-[13%] landscape:left-[9%] portrait:top-[10%] portrait:left-[5%]" },
+  { cls: "landscape:top-[11%] landscape:right-[10%] portrait:top-[24%] portrait:right-[5%]" },
+  { cls: "landscape:bottom-[12%] landscape:left-[21%] portrait:bottom-[25%] portrait:left-[6%]" },
+  { cls: "landscape:bottom-[14%] landscape:right-[19%] portrait:bottom-[10%] portrait:right-[7%]" },
 ];
 const TITLE_AT = 2.5;
 /** Seconds before the span ends that everything has faded away. */
@@ -39,6 +39,8 @@ export function Memories({ timeline, span, src }: { timeline: Timeline; span: { 
   }, [timeline, span]);
 
   const length = span.end - span.start;
+  // One bubble every 4.5 s on a short interlude; spread out on a longer one.
+  const step = Math.min(8, Math.max(4.5, (length - 12) / 4));
   const active = t >= 0;
   const leaving = t >= length - OUT;
 
@@ -72,7 +74,7 @@ export function Memories({ timeline, span, src }: { timeline: Timeline; span: { 
         </div>
       )}
       {BUBBLES.map((b, i) =>
-        active && t >= b.at ? (
+        active && t >= 4.5 + i * step ? (
           <Bubble key={i} src={src} part={i} parts={BUBBLES.length} className={b.cls} leaving={leaving} delay={i * 0.25} />
         ) : null,
       )}

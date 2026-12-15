@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { ShotList } from "../camera/shots";
+import { sampleShot, type ShotList } from "../camera/shots";
 import { worldUniforms } from "../materials/shared";
 import type { QualitySettings } from "../quality";
 import { Sky } from "../scene/Sky";
@@ -70,38 +70,151 @@ const SHOTS: ShotList = {
 };
 
 /*
- * The Birthday Present runs longer: once the lid is off, the lights fly out
- * and up into the sky, the camera follows them up to the stars, and stays
- * there for an interlude (special memories) before coming back down.
+ * The Birthday Present's timing follows its song. Once the lid is off, the
+ * lights fly out and up into the sky, the camera follows them up to the
+ * stars and stays there for an interlude (special memories, shooting stars,
+ * northern lights). Songs around 1.5 minutes come back down to the present
+ * for the message; longer songs stay among the stars and fade to it.
  */
-export const BIRTHDAY_GIFT_CHAPTERS: ChapterSpan[] = [
-  { id: "opening", start: 0, end: 12 },
-  { id: "discovery", start: 12, end: 24 },
-  { id: "exploration", start: 24, end: 46 },
-  { id: "interlude", start: 46, end: 76 },
-  { id: "finale", start: 76, end: 92 },
-];
-/** When the lights leave the present, and when the last one is on its way. */
-const ASCENT: [number, number] = [32.5, 43];
+export interface StarPlan {
+  length: number;
+  chapters: ChapterSpan[];
+  shots: ShotList;
+  /** Song time -> the present's own 0–33 s routine (jiggles, ribbon, lid, light). */
+  warp: (t: number) => number;
+  /** When the lights leave the present, and when the last one is on its way. */
+  ascent: [number, number];
+  /** Fountain dims while we look at the sky (and, if the last two are set, comes back). */
+  rest: [number, number, number, number];
+  shooting: number[];
+  aurora: (t: number) => number;
+  memories: { start: number; end: number };
+  /** Stay in the sky and fade the scene behind the message. */
+  fadeOut: boolean;
+}
 
-const STAR_SHOTS: ShotList = {
-  ...SHOTS,
-  keyframes: [
-    ...SHOTS.keyframes.filter((k) => k.t <= 30),
-    // The lights burst out; follow them up out of the clearing.
-    { t: 34, pos: C(1.3, 0.75, 2.8), target: C(0, 2.2, 0), fov: 46 },
-    { t: 38, pos: C(0.9, 0.55, 2.5), target: C(0, 5.5, -1.5), fov: 52 },
-    { t: 43, pos: C(0.4, 0.5, 2.3), target: C(0, 11, -5), fov: 58 },
-    // A sky full of them: drift slowly among the stars.
-    { t: 48, pos: C(0.2, 0.5, 2.2), target: C(-0.5, 14, -8), fov: 60 },
-    { t: 60, pos: C(-0.2, 0.55, 2.2), target: C(1.2, 14.5, -8.5), fov: 60 },
-    { t: 72, pos: C(-0.4, 0.6, 2.4), target: C(0.2, 13, -7.5), fov: 58 },
-    // Back down to the glowing present for the message.
-    { t: 77, pos: C(-0.8, 1.0, 3.4), target: C(0, 2.2, 0), fov: 46 },
-    { t: 82, pos: C(-0.7, 1.25, 3.7), target: C(0, 1.15, 0), fov: 42 },
-    { t: 92, pos: C(0.4, 1.3, 4.5), target: C(0, 1.15, 0), fov: 42 },
-  ],
+const lerpPoints = (pts: [number, number][]) => (t: number) => {
+  if (t <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    if (t <= x1) return y0 + ((t - x0) / (x1 - x0)) * (y1 - y0);
+  }
+  const [xl, yl] = pts[pts.length - 1];
+  return yl + (t - xl);
 };
+
+export function starPlan(requested = 92): StarPlan {
+  const D = Math.round(Math.min(Math.max(requested, 80), 420));
+  if (D < 150) {
+    // The original 92-second shape; a little longer songs stretch the interlude.
+    const x = D - 92;
+    return {
+      length: D,
+      chapters: [
+        { id: "opening", start: 0, end: 12 },
+        { id: "discovery", start: 12, end: 24 },
+        { id: "exploration", start: 24, end: 46 },
+        { id: "interlude", start: 46, end: 76 + x },
+        { id: "finale", start: 76 + x, end: D },
+      ],
+      shots: {
+        ...SHOTS,
+        keyframes: [
+          ...SHOTS.keyframes.filter((k) => k.t <= 30),
+          // The lights burst out; follow them up out of the clearing.
+          { t: 34, pos: C(1.3, 0.75, 2.8), target: C(0, 2.2, 0), fov: 46 },
+          { t: 38, pos: C(0.9, 0.55, 2.5), target: C(0, 5.5, -1.5), fov: 52 },
+          { t: 43, pos: C(0.4, 0.5, 2.3), target: C(0, 11, -5), fov: 58 },
+          // A sky full of them: drift slowly among the stars.
+          { t: 48, pos: C(0.2, 0.5, 2.2), target: C(-0.5, 14, -8), fov: 60 },
+          { t: 60 + x / 2, pos: C(-0.2, 0.55, 2.2), target: C(1.2, 14.5, -8.5), fov: 60 },
+          { t: 72 + x, pos: C(-0.4, 0.6, 2.4), target: C(0.2, 13, -7.5), fov: 58 },
+          // Back down to the glowing present for the message.
+          { t: 77 + x, pos: C(-0.8, 1.0, 3.4), target: C(0, 2.2, 0), fov: 46 },
+          { t: 82 + x, pos: C(-0.7, 1.25, 3.7), target: C(0, 1.15, 0), fov: 42 },
+          { t: D, pos: C(0.4, 1.3, 4.5), target: C(0, 1.15, 0), fov: 42 },
+        ],
+      },
+      warp: (t) => t,
+      ascent: [32.5, 43],
+      rest: [36, 42, 73 + x, 79 + x],
+      shooting: [50, 57.5, 65 + x / 2],
+      aurora: (t) => 0.7 * phase(t, [47, 58]) * (1 - phase(t, [72 + x, 78 + x])),
+      memories: { start: 46, end: 76 + x },
+      fadeOut: false,
+    };
+  }
+  // Long songs: moments placed as on a ~4-minute song with two big drops
+  // (about a third of the way in, and about three quarters).
+  const f = (s: number) => (s * D) / 232;
+  const TL = f(76);
+  const FIN = D - 28;
+  const points: [number, number][] = [
+    [0, 0],
+    [f(24), 12],
+    [f(48), 24],
+    [f(60), 24.5],
+    [f(68), 27.5],
+    [f(72), 28.5],
+    [f(73.2), 29.2],
+    [f(80), 33],
+  ];
+  const warp = lerpPoints(points);
+  const unwarp = lerpPoints(points.map(([a, b]) => [b, a]));
+  const shower = [0, 2, 3.5, 6, 8.5, 11, 14, 17.5, 21, 25].map((s) => f(168) + s);
+  return {
+    length: D,
+    chapters: [
+      { id: "opening", start: 0, end: f(24) },
+      { id: "discovery", start: f(24), end: f(48) },
+      { id: "exploration", start: f(48), end: f(90) },
+      { id: "interlude", start: f(90), end: FIN },
+      { id: "finale", start: FIN, end: D },
+    ],
+    shots: {
+      ...SHOTS,
+      keyframes: [
+        ...SHOTS.keyframes.filter((k) => k.t <= 30).map((k) => ({ ...k, t: unwarp(k.t) })),
+        { t: TL + 2, pos: C(1.3, 0.75, 2.8), target: C(0, 2.2, 0), fov: 46 },
+        { t: TL + 6, pos: C(0.9, 0.55, 2.5), target: C(0, 5.5, -1.5), fov: 52 },
+        { t: TL + 11, pos: C(0.4, 0.5, 2.3), target: C(0, 11, -5), fov: 58 },
+        { t: TL + 16, pos: C(0.2, 0.5, 2.2), target: C(-0.5, 14, -8), fov: 60 },
+        { t: f(104), pos: C(0, 0.5, 2.2), target: C(1.5, 14.5, -8.5), fov: 60 },
+        // Lower, toward the northern lights over the treetops.
+        { t: f(118), pos: C(0, 0.6, 2.4), target: C(-1, 8, -14), fov: 62 },
+        { t: f(140), pos: C(-0.2, 0.6, 2.4), target: C(2, 8.5, -14), fov: 62 },
+        { t: f(162), pos: C(0, 0.6, 2.4), target: C(0, 10, -12), fov: 62 },
+        // The second drop: sweep across a shower of shooting stars.
+        { t: f(174), pos: C(0.3, 0.5, 2.2), target: C(-4, 13, -10), fov: 64 },
+        { t: f(190), pos: C(0.3, 0.5, 2.2), target: C(4, 13, -10), fov: 64 },
+        { t: f(200), pos: C(0.1, 0.6, 2.3), target: C(0, 10, -12), fov: 60 },
+        // Settle on the northern lights and fade to the message.
+        { t: FIN + 8, pos: C(0, 0.65, 2.4), target: C(0, 8, -14), fov: 58 },
+        { t: D, pos: C(0, 0.7, 2.5), target: C(0, 7.5, -14), fov: 56 },
+      ],
+      orbit: {
+        radius: 16.5,
+        height: 0.7,
+        target: new THREE.Vector3(0, 7.5, -14),
+        startAngle: 0,
+        swing: 0.08,
+        dragLimit: 0.25,
+        speed: 0.03,
+      },
+    },
+    warp,
+    ascent: [TL - 0.5, TL + 12],
+    rest: [TL + 2, TL + 8, D + 100, D + 101],
+    shooting: [f(96), f(132), f(146), f(155), ...shower, f(206), f(218)],
+    aurora: (t) => 1.3 * phase(t, [f(104), f(126)]) + 0.6 * phase(t, [f(166), f(172)]),
+    memories: { start: f(110), end: f(160) },
+    fadeOut: true,
+  };
+}
+
+/** The 92-second shape, for anything that needs the chapters without a song. */
+export const BIRTHDAY_GIFT_CHAPTERS = starPlan(92).chapters;
 
 const SKY = { zenith: "#070b1e", mid: "#141d42", horizon: "#1b2650", glow: "#2a3670", moon: 0, stars: 0.6, clouds: 0.3 };
 /** Birthday dusk: a plum sky with a rosy glow low down. */
@@ -132,12 +245,14 @@ export function GiftWorld(props: WorldProps) {
  * and rainbow confetti. Its lights fly up and become a sky full of stars.
  */
 export function BirthdayGiftWorld(props: WorldProps) {
+  const plan = useMemo(() => starPlan(props.length), [props.length]);
   return (
-    <WorldCanvas {...props} shots={STAR_SHOTS} background={PARTY_SKY.horizon} fogDensity={0.06} environmentIntensity={0.6} bloom={{ intensity: 1.05, threshold: 0.8 }}>
+    <WorldCanvas {...props} shots={plan.shots} background={PARTY_SKY.horizon} fogDensity={0.06} environmentIntensity={0.6} bloom={{ intensity: 1.05, threshold: 0.8 }}>
       {(quality) => (
         <>
-          <GiftScene quality={quality} party starry />
-          <Ascent count={quality.tier === "high" ? 320 : 200} />
+          <GiftScene quality={quality} party plan={plan} />
+          <Ascent count={quality.tier === "high" ? 320 : 200} window={plan.ascent} />
+          <ShootingStars times={plan.shooting} shots={plan.shots} />
         </>
       )}
     </WorldCanvas>
@@ -163,7 +278,9 @@ function meadow(x: number, z: number): [number, number, number] {
   return [a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k];
 }
 
-function GiftScene({ quality, party = false, centre = "gift", starry = false }: { quality: QualitySettings; party?: boolean; centre?: Centre; starry?: boolean }) {
+function GiftScene({ quality, party = false, centre = "gift", plan }: { quality: QualitySettings; party?: boolean; centre?: Centre; plan?: StarPlan }) {
+  const starry = !!plan;
+  const warp = plan?.warp;
   const firs = useMemo(
     () =>
       scatterFirs({
@@ -179,8 +296,8 @@ function GiftScene({ quality, party = false, centre = "gift", starry = false }: 
   );
   return (
     <>
-      <Sky look={party ? (starry ? { ...PARTY_SKY, stars: 1.7, clouds: 0.1 } : PARTY_SKY) : SKY} />
-      <GiftLighting quality={quality} party={party} pourAt={centre === "cake" ? BLOW + 0.5 : POUR} />
+      <Sky look={party ? (starry ? { ...PARTY_SKY, stars: 1.7, clouds: 0.1 } : PARTY_SKY) : SKY} auroraAt={plan?.aurora} />
+      <GiftLighting quality={quality} party={party} pourAt={centre === "cake" ? BLOW + 0.5 : POUR} warp={warp} />
       {party ? (
         <SnowGround size={120} segments={quality.tier === "high" ? 160 : 100} height={ground} tint={meadow} sparkle={0.35} />
       ) : (
@@ -188,7 +305,7 @@ function GiftScene({ quality, party = false, centre = "gift", starry = false }: 
       )}
       <Firs spots={firs} nearShadows={0} snow={party ? 0 : 0.8} />
       {party ? <Balloons /> : <Boughs />}
-      {centre === "cake" ? <Cake /> : <Present party={party} />}
+      {centre === "cake" ? <Cake /> : <Present party={party} warp={warp} />}
       <Fountain
         count={quality.tier === "high" ? 900 : 500}
         party={party}
@@ -196,7 +313,8 @@ function GiftScene({ quality, party = false, centre = "gift", starry = false }: 
         pourAt={centre === "cake" ? BLOW + 0.5 : POUR}
         base={centre === "cake" ? 0.8 : 0.72}
         beam={centre !== "cake"}
-        rest={starry ? [36, 42, 73, 79] : undefined}
+        rest={plan?.rest}
+        warp={warp}
       />
       {/* Out-of-focus lights in the forest behind. */}
       <Motes
@@ -220,7 +338,7 @@ function GiftScene({ quality, party = false, centre = "gift", starry = false }: 
   );
 }
 
-function GiftLighting({ quality, party, pourAt = POUR }: { quality: QualitySettings; party?: boolean; pourAt?: number }) {
+function GiftLighting({ quality, party, pourAt = POUR, warp }: { quality: QualitySettings; party?: boolean; pourAt?: number; warp?: (t: number) => number }) {
   const key = useRef<THREE.SpotLight>(null);
   const inner = useRef<THREE.PointLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
@@ -228,7 +346,8 @@ function GiftLighting({ quality, party, pourAt = POUR }: { quality: QualitySetti
     if (key.current) key.current.target = target;
   }, [target]);
   useFrame(() => {
-    const t = worldUniforms.uSeq.value;
+    const raw = worldUniforms.uSeq.value;
+    const t = warp && raw > 0 ? warp(raw) : raw;
     const open = phase(t, [pourAt - 0.5, pourAt + 2.5]);
     if (inner.current) inner.current.intensity = (0.6 + 9 * open) * (0.94 + 0.06 * Math.sin(worldUniforms.uTime.value * 5));
   });
@@ -361,7 +480,7 @@ function wrappingTextures(party = false) {
 
 const RIBBON = "#d01c2c";
 
-function Present({ party = false }: { party?: boolean }) {
+function Present({ party = false, warp }: { party?: boolean; warp?: (t: number) => number }) {
   const mats = useMemo(() => {
     const { map, emissive } = wrappingTextures(party);
     return {
@@ -415,7 +534,8 @@ function Present({ party = false }: { party?: boolean }) {
   const pad = useRef<THREE.Mesh>(null);
 
   useFrame(() => {
-    const t = worldUniforms.uSeq.value;
+    const raw = worldUniforms.uSeq.value;
+    const t = warp && raw > 0 ? warp(raw) : raw;
     const e = worldUniforms.uTime.value;
     // Jiggles: a hop and a wobble, as if something inside can't wait.
     let hop = 0;
@@ -611,6 +731,7 @@ function Fountain({
   base = 0.72,
   beam = true,
   rest,
+  warp,
 }: {
   count: number;
   party?: boolean;
@@ -622,6 +743,7 @@ function Fountain({
   beam?: boolean;
   /** Fade out between the first two seconds and back in between the last two (while looking at the stars). */
   rest?: [number, number, number, number];
+  warp?: (t: number) => number;
 }) {
   const beamMat = useMemo(
     () =>
@@ -725,9 +847,10 @@ function Fountain({
   }, [count, party]);
 
   useFrame(() => {
-    const t = worldUniforms.uSeq.value;
+    const raw = worldUniforms.uSeq.value;
+    const t = warp && raw > 0 ? warp(raw) : raw;
     let open = phase(t, [pourAt, pourAt + 2.5]);
-    if (rest) open *= 1 - phase(t, [rest[0], rest[1]]) * (1 - phase(t, [rest[2], rest[3]])) * 0.85;
+    if (rest) open *= 1 - phase(raw, [rest[0], rest[1]]) * (1 - phase(raw, [rest[2], rest[3]])) * 0.85;
     material.uniforms.uOpen.value = open;
     beamMat.uniforms.uOpen.value = open;
     material.uniforms.uBurst.value = t > burstAt && t < burstAt + 2 ? (t - burstAt) / 2 : 0;
@@ -757,7 +880,7 @@ function Balloons() {
     const anchors: [number, number, number][] = [
       // x, z, balloons
       [-3.6, 1.6, 6],
-      [2.4, 0.2, 6],
+      [3.7, 1.3, 6],
       [1.1, -4.3, 5],
       [1.6, -2.1, 5],
       [-4.4, -0.4, 4],
@@ -996,7 +1119,7 @@ function Cake() {
  * gift, swirls up out of the clearing and settles high in the sky as a
  * twinkling star. Positions are computed in the shader from the sequence time.
  */
-function Ascent({ count }: { count: number }) {
+function Ascent({ count, window: [from, to] }: { count: number; window: [number, number] }) {
   const { geometry, material } = useMemo(() => {
     const rng = mulberry32(2024);
     const end = new Float32Array(count * 3);
@@ -1011,7 +1134,7 @@ function Ascent({ count }: { count: number }) {
         const r = 10 + rng() * 25;
         end.set([Math.cos(a) * r, 14 + rng() * 26, Math.sin(a) * r], i * 3);
       }
-      const launch = ASCENT[0] + Math.pow(rng(), 1.4) * (ASCENT[1] - ASCENT[0]);
+      const launch = from + Math.pow(rng(), 1.4) * (to - from);
       prm.set([launch, 3.5 + rng() * 3, rng() * 6.2831, 0.5 + rng()], i * 4);
       c.set(rng() < 0.4 ? (rng() < 0.5 ? "#fff4e0" : "#ffe08a") : PARTY_COLORS[Math.floor(rng() * PARTY_COLORS.length)]);
       col.set([c.r, c.g, c.b], i * 3);
@@ -1069,7 +1192,104 @@ function Ascent({ count }: { count: number }) {
       `,
     });
     return { geometry: g, material: m };
-  }, [count]);
+  }, [count, from, to]);
+  return (
+    <points
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      onBeforeRender={(r) => (material.uniforms.uScale.value = r.getDrawingBufferSize(new THREE.Vector2()).y * 0.9)}
+    />
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Shooting stars: a bright head and a fading tail streaking across whatever
+ * part of the sky the camera is looking at when each one is due.
+ */
+function ShootingStars({ times, shots }: { times: number[]; shots: ShotList }) {
+  const TRAIL = 70;
+  const { geometry, material } = useMemo(() => {
+    const rng = mulberry32(77);
+    const n = times.length * TRAIL;
+    const origin = new Float32Array(n * 3);
+    const vel = new Float32Array(n * 3);
+    const prm = new Float32Array(n * 2);
+    const pos = new THREE.Vector3();
+    const tgt = new THREE.Vector3();
+    const fwd = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const up = new THREE.Vector3();
+    times.forEach((time, s) => {
+      sampleShot(shots, time + 0.6, pos, tgt);
+      fwd.subVectors(tgt, pos).normalize();
+      right.crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+      up.crossVectors(right, fwd).normalize();
+      const side = rng() < 0.5 ? -1 : 1;
+      // Start up and to one side of the view, streak across and down.
+      const o = pos
+        .clone()
+        .addScaledVector(fwd, 70)
+        .addScaledVector(right, side * (8 + rng() * 14))
+        .addScaledVector(up, 10 + rng() * 10);
+      const dir = right
+        .clone()
+        .multiplyScalar(-side)
+        .addScaledVector(up, -(0.35 + rng() * 0.3))
+        .normalize()
+        .multiplyScalar(38 + rng() * 14);
+      for (let k = 0; k < TRAIL; k++) {
+        const i = s * TRAIL + k;
+        origin.set([o.x, o.y, o.z], i * 3);
+        vel.set([dir.x, dir.y, dir.z], i * 3);
+        prm.set([time, k / (TRAIL - 1)], i * 2);
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(origin, 3));
+    g.setAttribute("aVel", new THREE.BufferAttribute(vel, 3));
+    g.setAttribute("aParams", new THREE.BufferAttribute(prm, 2));
+    const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uScale: { value: 800 }, uSeq: worldUniforms.uSeq },
+      vertexShader: /* glsl */ `
+        uniform float uScale, uSeq;
+        attribute vec3 aVel;
+        attribute vec2 aParams;
+        varying float vA;
+        varying float vK;
+        void main() {
+          float dur = 1.4;
+          float age = uSeq - aParams.x;
+          float live = step(0.0, age) * step(age, dur);
+          float k = aParams.y;
+          vec3 head = position + aVel * age;
+          vec3 p = head - normalize(aVel) * 26.0 * k * clamp(age * 3.0, 0.0, 1.0);
+          vK = k;
+          vA = live * pow(1.0 - k, 1.6) * sin(clamp(age / dur, 0.0, 1.0) * 3.1416);
+          vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(((1.0 - k) * 9.0 + 2.0) * uScale / 900.0, 1.5, 48.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying float vA;
+        varying float vK;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float a = exp(-d * d * 5.0);
+          if (a * vA < 0.004) discard;
+          vec3 col = mix(vec3(1.0, 0.97, 0.9), vec3(0.6, 0.8, 1.0), vK);
+          gl_FragColor = vec4(col * a * vA * 4.0, 1.0);
+        }
+      `,
+    });
+    return { geometry: g, material: m };
+  }, [times, shots]);
   return (
     <points
       geometry={geometry}

@@ -3,6 +3,7 @@ import { DEFAULT_NARRATION, type Narration } from "@/config/greeting";
 import type { Occasion } from "@/config/occasions";
 import {
   BIRTHDAY_GIFT_CHAPTERS,
+  starPlan,
   BirthdayCakeWorld,
   BirthdayGiftWorld,
   ChristmasWorld,
@@ -45,6 +46,8 @@ export interface WorldDefinition {
   occasion?: Occasion;
   /** Seconds when the sender's memories video (if any) floats among the stars. */
   memories?: { start: number; end: number };
+  /** Worlds that stretch to their song: the chapters and moments for a given length. */
+  plan?: (length?: number) => { length: number; chapters: ChapterSpan[]; memories: { start: number; end: number }; fadeOut: boolean };
 }
 
 /** Every cinematic world the studio offers. */
@@ -173,7 +176,7 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
     song: { src: "/audio/worlds/birthday-gift.mp3", title: "Light Up the Night" },
     Component: BirthdayGiftWorld,
     occasion: "birthday",
-    memories: { start: 46, end: 76 },
+    plan: starPlan,
   },
   "wishing-cake": {
     id: "wishing-cake",
