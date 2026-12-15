@@ -70,6 +70,16 @@ const SHOTS: ShotList = {
 };
 
 const SKY = { zenith: "#070b1e", mid: "#141d42", horizon: "#1b2650", glow: "#2a3670", moon: 0, stars: 0.6, clouds: 0.3 };
+/** Birthday dusk: a plum sky with a rosy glow low down. */
+const PARTY_SKY = { zenith: "#0d0822", mid: "#2c1448", horizon: "#4a1f4f", glow: "#c25a7a", moon: 0, stars: 0.9, clouds: 0.25 };
+export const PARTY_COLORS = ["#ff6fa8", "#ffd25e", "#6fd6ff", "#b48cff", "#7fe8a6", "#ff9a5e"];
+
+/** What sits in the clearing: the present, or the birthday cake. */
+type Centre = "gift" | "cake";
+/** The cake's moments: candles light one by one, then the wish. */
+const CANDLES = 7;
+const CANDLE_LIGHT = (i: number) => 13.5 + i * 1.25;
+const BLOW = 28.4;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ease = (x: number) => x * x * (3 - 2 * x);
@@ -83,7 +93,35 @@ export function GiftWorld(props: WorldProps) {
   );
 }
 
-function GiftScene({ quality }: { quality: QualitySettings }) {
+/** The Birthday Present: the same clearing on a summer dusk, a pink present and rainbow confetti. */
+export function BirthdayGiftWorld(props: WorldProps) {
+  return (
+    <WorldCanvas {...props} shots={SHOTS} background={PARTY_SKY.horizon} fogDensity={0.06} environmentIntensity={0.6} bloom={{ intensity: 1.05, threshold: 0.8 }}>
+      {(quality) => <GiftScene quality={quality} party />}
+    </WorldCanvas>
+  );
+}
+
+/** The Birthday Cake: candles light one by one, then a wish and a burst of confetti. */
+export function BirthdayCakeWorld(props: WorldProps) {
+  return (
+    <WorldCanvas {...props} shots={SHOTS} background={PARTY_SKY.horizon} fogDensity={0.06} environmentIntensity={0.6} bloom={{ intensity: 1.05, threshold: 0.8 }}>
+      {(quality) => <GiftScene quality={quality} party centre="cake" />}
+    </WorldCanvas>
+  );
+}
+
+/** Meadow greens for the birthday ground, with a little variation. */
+const MEADOW = [new THREE.Color("#2f5a35"), new THREE.Color("#466f3a"), new THREE.Color("#5c7d3e")];
+function meadow(x: number, z: number): [number, number, number] {
+  const n = 0.5 + 0.25 * Math.sin(x * 1.7 + z * 0.9) + 0.25 * Math.sin(x * 0.6 - z * 2.1);
+  const a = MEADOW[n < 0.5 ? 0 : 1];
+  const b = MEADOW[n < 0.5 ? 1 : 2];
+  const k = n < 0.5 ? n * 2 : (n - 0.5) * 2;
+  return [a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k];
+}
+
+function GiftScene({ quality, party = false, centre = "gift" }: { quality: QualitySettings; party?: boolean; centre?: Centre }) {
   const firs = useMemo(
     () =>
       scatterFirs({
@@ -99,21 +137,47 @@ function GiftScene({ quality }: { quality: QualitySettings }) {
   );
   return (
     <>
-      <Sky look={SKY} />
-      <GiftLighting quality={quality} />
-      <SnowGround size={120} segments={quality.tier === "high" ? 160 : 100} height={ground} sparkle={1.3} />
-      <Firs spots={firs} nearShadows={0} snow={0.8} />
-      <Boughs />
-      <Present />
-      <Fountain count={quality.tier === "high" ? 900 : 500} />
+      <Sky look={party ? PARTY_SKY : SKY} />
+      <GiftLighting quality={quality} party={party} pourAt={centre === "cake" ? BLOW + 0.5 : POUR} />
+      {party ? (
+        <SnowGround size={120} segments={quality.tier === "high" ? 160 : 100} height={ground} tint={meadow} sparkle={0.35} />
+      ) : (
+        <SnowGround size={120} segments={quality.tier === "high" ? 160 : 100} height={ground} sparkle={1.3} />
+      )}
+      <Firs spots={firs} nearShadows={0} snow={party ? 0 : 0.8} />
+      {party ? <Balloons /> : <Boughs />}
+      {centre === "cake" ? <Cake /> : <Present party={party} />}
+      <Fountain
+        count={quality.tier === "high" ? 900 : 500}
+        party={party}
+        burstAt={centre === "cake" ? BLOW + 0.1 : UNTIE[0]}
+        pourAt={centre === "cake" ? BLOW + 0.5 : POUR}
+        base={centre === "cake" ? 0.8 : 0.72}
+        beam={centre !== "cake"}
+      />
       {/* Out-of-focus lights in the forest behind. */}
-      <Motes count={160} center={[0, 0, -7]} extent={[22, 6, 10]} colors={["#9fb8ff", "#ffd28a", "#ffffff", "#7f9cff"]} size={[0.15, 0.6]} rise={0.03} wander={0.3} intensity={1.1} seed={11} />
-      <Snowfall count={Math.round(quality.snowCount * 0.12)} />
+      <Motes
+        count={160}
+        center={[0, 0, -7]}
+        extent={[22, 6, 10]}
+        colors={party ? PARTY_COLORS : ["#9fb8ff", "#ffd28a", "#ffffff", "#7f9cff"]}
+        size={[0.15, 0.6]}
+        rise={0.03}
+        wander={0.3}
+        intensity={1.1}
+        seed={11}
+      />
+      {party ? (
+        // Confetti drifting down instead of snow.
+        <Motes count={quality.tier === "high" ? 320 : 180} center={[0, 0, 0]} extent={[12, 5, 12]} colors={PARTY_COLORS} size={[0.03, 0.07]} rise={-0.22} wander={0.35} intensity={1.4} seed={21} fadeIn={[BLOW, BLOW + 3]} />
+      ) : (
+        <Snowfall count={Math.round(quality.snowCount * 0.12)} />
+      )}
     </>
   );
 }
 
-function GiftLighting({ quality }: { quality: QualitySettings }) {
+function GiftLighting({ quality, party, pourAt = POUR }: { quality: QualitySettings; party?: boolean; pourAt?: number }) {
   const key = useRef<THREE.SpotLight>(null);
   const inner = useRef<THREE.PointLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
@@ -122,12 +186,12 @@ function GiftLighting({ quality }: { quality: QualitySettings }) {
   }, [target]);
   useFrame(() => {
     const t = worldUniforms.uSeq.value;
-    const open = phase(t, [POUR - 0.5, POUR + 2.5]);
+    const open = phase(t, [pourAt - 0.5, pourAt + 2.5]);
     if (inner.current) inner.current.intensity = (0.6 + 9 * open) * (0.94 + 0.06 * Math.sin(worldUniforms.uTime.value * 5));
   });
   return (
     <>
-      <hemisphereLight args={["#6f84d4", "#141a36", 0.55]} />
+      <hemisphereLight args={party ? ["#b98ad8", "#1e1230", 0.6] : ["#6f84d4", "#141a36", 0.55]} />
       <primitive object={target} position={[0, 0.4, 0]} />
       <spotLight
         ref={key}
@@ -142,16 +206,16 @@ function GiftLighting({ quality }: { quality: QualitySettings }) {
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
       />
-      <directionalLight color="#8ea6ff" intensity={0.6} position={[2, 3, -5]} />
-      <pointLight ref={inner} color="#ffbf62" position={[0, 1.05, 0]} distance={5} decay={1.8} />
+      <directionalLight color={party ? "#ff9cc8" : "#8ea6ff"} intensity={0.6} position={[2, 3, -5]} />
+      <pointLight ref={inner} color={party ? "#ffc6e0" : "#ffbf62"} position={[0, 1.05, 0]} distance={5} decay={1.8} />
     </>
   );
 }
 
 /* ------------------------------------------------------------------------ */
 
-/** Red wrapping paper with hand-drawn gold vines and leaves. */
-function wrappingTextures() {
+/** Red wrapping paper with hand-drawn gold vines and leaves (or, for birthdays, pink with dots and stars). */
+function wrappingTextures(party = false) {
   const size = 1024;
   const make = () => {
     const c = document.createElement("canvas");
@@ -163,20 +227,47 @@ function wrappingTextures() {
   const p = paper.getContext("2d")!;
   const g = gold.getContext("2d")!;
   const grad = p.createRadialGradient(size / 2, size / 2, 50, size / 2, size / 2, size * 0.75);
-  grad.addColorStop(0, "#c8222c");
-  grad.addColorStop(1, "#8f1018");
+  grad.addColorStop(0, party ? "#f2649c" : "#c8222c");
+  grad.addColorStop(1, party ? "#c23a76" : "#8f1018");
   p.fillStyle = grad;
   p.fillRect(0, 0, size, size);
   g.fillStyle = "#000";
   g.fillRect(0, 0, size, size);
   const rng = mulberry32(5);
+  if (party) {
+    // Polka dots in party colours, with a few gold stars that catch the light.
+    for (let i = 0; i < 140; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      const r = 10 + rng() * 16;
+      p.fillStyle = PARTY_COLORS[Math.floor(rng() * PARTY_COLORS.length)];
+      p.beginPath();
+      p.arc(x, y, r, 0, Math.PI * 2);
+      p.fill();
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = rng() * size;
+      const y = rng() * size;
+      const r = 12 + rng() * 10;
+      for (const ctx of [p, g]) {
+        ctx.fillStyle = ctx === p ? "#ffd86b" : "#fff";
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+          const rr = k % 2 ? r * 0.45 : r;
+          ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+        }
+        ctx.fill();
+      }
+    }
+  }
   for (const ctx of [p, g]) {
     ctx.strokeStyle = ctx === p ? "#e6b65e" : "#fff";
     ctx.fillStyle = ctx === p ? "#efc56d" : "#fff";
     ctx.lineCap = "round";
   }
   // Curling vines with leaves and dots, drawn on both canvases at once.
-  for (let v = 0; v < 26; v++) {
+  for (let v = 0; v < (party ? 0 : 26); v++) {
     let x = rng() * size;
     let y = rng() * size;
     let a = rng() * Math.PI * 2;
@@ -227,16 +318,18 @@ function wrappingTextures() {
 
 const RIBBON = "#d01c2c";
 
-function Present() {
+function Present({ party = false }: { party?: boolean }) {
   const mats = useMemo(() => {
-    const { map, emissive } = wrappingTextures();
+    const { map, emissive } = wrappingTextures(party);
     return {
       paper: new THREE.MeshStandardMaterial({ map, emissiveMap: emissive, emissive: new THREE.Color("#ffb347"), emissiveIntensity: 0.12, roughness: 0.42, metalness: 0.05 }),
-      ribbon: new THREE.MeshStandardMaterial({ color: RIBBON, roughness: 0.28, metalness: 0.35, emissive: "#3a0308" }),
+      ribbon: party
+        ? new THREE.MeshStandardMaterial({ color: "#f3c34f", roughness: 0.25, metalness: 0.6, emissive: "#3a2604" })
+        : new THREE.MeshStandardMaterial({ color: RIBBON, roughness: 0.28, metalness: 0.35, emissive: "#3a0308" }),
       seam: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.4, 0.5), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }),
-      inside: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.7, 0.7) }),
+      inside: new THREE.MeshBasicMaterial({ color: party ? new THREE.Color(2.6, 1.5, 2.0) : new THREE.Color(2.6, 1.7, 0.7) }),
     };
-  }, []);
+  }, [party]);
 
   const parts = useMemo(() => {
     const { w, h, lid } = BOX;
@@ -467,7 +560,23 @@ function Boughs() {
 /* ------------------------------------------------------------------------ */
 
 /** Golden light pouring out of the open gift: a soft beam and spiralling sparkles. */
-function Fountain({ count }: { count: number }) {
+function Fountain({
+  count,
+  party = false,
+  burstAt = UNTIE[0],
+  pourAt = POUR,
+  base = 0.72,
+  beam = true,
+}: {
+  count: number;
+  party?: boolean;
+  burstAt?: number;
+  pourAt?: number;
+  /** Height the light pours from. */
+  base?: number;
+  /** The soft column of light above the open present. */
+  beam?: boolean;
+}) {
   const beamMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -475,7 +584,7 @@ function Fountain({ count }: { count: number }) {
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
-        uniforms: { uOpen: { value: 0 }, uTime: worldUniforms.uTime },
+        uniforms: { uOpen: { value: 0 }, uTime: worldUniforms.uTime, uTint: { value: party ? new THREE.Vector3(1.0, 0.6, 0.85) : new THREE.Vector3(1.0, 0.72, 0.32) } },
         vertexShader: /* glsl */ `
           varying vec2 vUv;
           varying vec3 vN;
@@ -490,6 +599,7 @@ function Fountain({ count }: { count: number }) {
         `,
         fragmentShader: /* glsl */ `
           uniform float uOpen, uTime;
+          uniform vec3 uTint;
           varying vec2 vUv;
           varying vec3 vN;
           varying vec3 vV;
@@ -498,11 +608,11 @@ function Fountain({ count }: { count: number }) {
             float fall = pow(1.0 - vUv.y, 2.4);
             float rays = 0.75 + 0.25 * sin(vUv.x * 50.0 + uTime * 0.8) * sin(vUv.x * 23.0 - uTime * 0.5);
             float a = edge * fall * rays * uOpen;
-            gl_FragColor = vec4(vec3(1.0, 0.72, 0.32) * a * 0.6, 1.0);
+            gl_FragColor = vec4(uTint * a * 0.6, 1.0);
           }
         `,
       }),
-    [],
+    [party],
   );
   const { geometry, material } = useMemo(() => {
     const rng = mulberry32(9);
@@ -517,13 +627,15 @@ function Fountain({ count }: { count: number }) {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uScale: { value: 800 }, uOpen: { value: 0 }, uBurst: { value: 0 } },
+      uniforms: { uScale: { value: 800 }, uOpen: { value: 0 }, uBurst: { value: 0 }, uParty: { value: party ? 1 : 0 } },
       vertexShader: /* glsl */ `
         uniform float uTime, uScale, uOpen, uBurst;
         attribute vec4 aParams;
         varying float vA;
         varying float vWhite;
+        varying float vHue;
         void main() {
+          vHue = aParams.z;
           float speed = 0.12 + aParams.y * 0.12;
           float k = fract(aParams.x + uTime * speed);
           float ang = aParams.z * 6.2831 + k * (4.0 + aParams.y * 4.0);
@@ -543,8 +655,10 @@ function Fountain({ count }: { count: number }) {
         }
       `,
       fragmentShader: /* glsl */ `
+        uniform float uParty;
         varying float vA;
         varying float vWhite;
+        varying float vHue;
         void main() {
           vec2 c = gl_PointCoord - 0.5;
           float d = length(c) * 2.0;
@@ -552,34 +666,278 @@ function Fountain({ count }: { count: number }) {
           float star = exp(-abs(c.x) * 40.0) * exp(-abs(c.y) * 6.0) + exp(-abs(c.y) * 40.0) * exp(-abs(c.x) * 6.0);
           float a = exp(-d * d * 8.0) + star * 0.6;
           if (a * vA < 0.004) discard;
-          vec3 col = mix(vec3(1.0, 0.75, 0.3), vec3(1.0, 0.95, 0.85), vWhite);
+          vec3 gold = vec3(1.0, 0.75, 0.3);
+          // Birthday: rainbow confetti sparkles.
+          vec3 rainbow = 0.55 + 0.45 * cos(6.2831 * (vHue * 3.0 + vec3(0.0, 0.33, 0.67)));
+          vec3 col = mix(mix(gold, rainbow, uParty), vec3(1.0, 0.95, 0.85), vWhite);
           gl_FragColor = vec4(col * a * vA * 2.4, 1.0);
         }
       `,
     });
     m.uniforms.uTime = worldUniforms.uTime;
     return { geometry: g, material: m };
-  }, [count]);
+  }, [count, party]);
 
   useFrame(() => {
     const t = worldUniforms.uSeq.value;
-    const open = phase(t, [POUR, POUR + 2.5]);
+    const open = phase(t, [pourAt, pourAt + 2.5]);
     material.uniforms.uOpen.value = open;
     beamMat.uniforms.uOpen.value = open;
-    material.uniforms.uBurst.value = t > UNTIE[0] && t < UNTIE[0] + 2 ? (t - UNTIE[0]) / 2 : 0;
+    material.uniforms.uBurst.value = t > burstAt && t < burstAt + 2 ? (t - burstAt) / 2 : 0;
   });
 
   return (
-    <group>
+    <group position-y={base - 0.72}>
       <points
         geometry={geometry}
         material={material}
         frustumCulled={false}
         onBeforeRender={(r) => (material.uniforms.uScale.value = r.getDrawingBufferSize(new THREE.Vector2()).y * 0.9)}
       />
-      <mesh material={beamMat} position={[0, 0.72 + 1.6, 0]}>
+      <mesh material={beamMat} position={[0, 0.72 + 1.6, 0]} visible={beam}>
         <cylinderGeometry args={[0.95, 0.5, 3.2, 48, 1, true]} />
       </mesh>
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+
+/** Bunches of balloons tied either side of the clearing, bobbing on the breeze. */
+function Balloons() {
+  const bunches = useMemo(() => {
+    const rng = mulberry32(42);
+    const anchors: [number, number, number][] = [
+      // x, z, balloons
+      [-3.6, 1.6, 6],
+      [2.4, 0.2, 6],
+      [-0.5, -3.6, 5],
+      [1.6, -2.1, 5],
+      [-4.4, -0.4, 4],
+      [3.5, -1.2, 4],
+    ];
+    return anchors.map(([x, z, n], b) => ({
+      pos: new THREE.Vector3(x, ground(x, z), z),
+      phase: rng() * 10,
+      balloons: Array.from({ length: n }, (_, i) => {
+        const a = (i / n) * Math.PI * 2 + rng();
+        const spread = 0.12 + rng() * 0.22;
+        return {
+          at: new THREE.Vector3(Math.cos(a) * spread, 1.15 + rng() * 0.75 + (b > 3 ? 0.3 : 0), Math.sin(a) * spread),
+          color: PARTY_COLORS[(i + b * 2) % PARTY_COLORS.length],
+          r: 0.16 + rng() * 0.05,
+        };
+      }),
+    }));
+  }, []);
+  const mats = useMemo(() => {
+    const out: Record<string, THREE.MeshPhysicalMaterial> = {};
+    for (const c of PARTY_COLORS)
+      out[c] = new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.1, emissive: c, emissiveIntensity: 0.22, sheen: 0.4 });
+    return out;
+  }, []);
+  const string = useMemo(() => new THREE.MeshBasicMaterial({ color: "#e9dfe8", transparent: true, opacity: 0.6 }), []);
+  const balloon = useMemo(() => {
+    const g = new THREE.SphereGeometry(1, 28, 20);
+    g.scale(1, 1.18, 1);
+    return g;
+  }, []);
+  const knot = useMemo(() => new THREE.ConeGeometry(0.12, 0.16, 10), []);
+  const groups = useRef<(THREE.Group | null)[]>([]);
+  useFrame(() => {
+    const e = worldUniforms.uTime.value;
+    bunches.forEach((b, i) => {
+      const g = groups.current[i];
+      if (!g) return;
+      g.rotation.z = Math.sin(e * 0.7 + b.phase) * 0.06;
+      g.rotation.x = Math.cos(e * 0.53 + b.phase * 1.3) * 0.05;
+    });
+  });
+  return (
+    <group>
+      {bunches.map((b, i) => (
+        <group key={i} position={b.pos} ref={(el) => void (groups.current[i] = el)}>
+          {/* A little weight in the grass. */}
+          <mesh material={mats[PARTY_COLORS[1]]} position={[0, 0.04, 0]} castShadow>
+            <boxGeometry args={[0.1, 0.08, 0.1]} />
+          </mesh>
+          {b.balloons.map((l, j) => {
+            const end = l.at.clone().setY(l.at.y - l.r * 1.18);
+            const len = end.length();
+            return (
+              <group key={j}>
+                <mesh
+                  material={string}
+                  position={end.clone().multiplyScalar(0.5)}
+                  quaternion={new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().normalize())}
+                >
+                  <cylinderGeometry args={[0.003, 0.003, len, 4]} />
+                </mesh>
+                <mesh geometry={balloon} material={mats[l.color]} position={l.at} scale={l.r} castShadow />
+                <mesh geometry={knot} material={mats[l.color]} position={end.clone().setY(end.y + 0.01)} scale={l.r} />
+              </group>
+            );
+          })}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+
+const CAKE = { y0: 0.13, r1: 0.58, h1: 0.34, r2: 0.4, h2: 0.28 };
+const CAKE_TOP = CAKE.y0 + CAKE.h1 + CAKE.h2;
+
+/** Two tiers of pink and cream, piped, dripped and sprinkled. */
+function cakeGeometry() {
+  const rng = mulberry32(77);
+  const { y0, r1, h1, r2, h2 } = CAKE;
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (g: THREE.BufferGeometry, color: string, jitter = 0) => parts.push(paint(g, color, jitter, rng));
+  // Stand.
+  add(new THREE.CylinderGeometry(0.72, 0.7, 0.03, 64).translate(0, y0 - 0.015, 0), "#f3ede4");
+  add(new THREE.CylinderGeometry(0.14, 0.28, y0 - 0.03, 32).translate(0, (y0 - 0.03) / 2, 0), "#efe7da");
+  // Tiers.
+  add(new THREE.CylinderGeometry(r1, r1, h1, 72).translate(0, y0 + h1 / 2, 0), "#f5a3c0");
+  add(new THREE.CylinderGeometry(r2, r2, h2, 64).translate(0, y0 + h1 + h2 / 2, 0), "#fff0db");
+  // Piped beads round each edge.
+  const beads = (r: number, y: number, n: number, size: number, color: string) => {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      add(new THREE.SphereGeometry(size, 10, 8).scale(1, 0.8, 1).translate(Math.cos(a) * r, y, Math.sin(a) * r), color, 0.06);
+    }
+  };
+  beads(r1, y0 + 0.02, 44, 0.04, "#fff6ea");
+  beads(r1 - 0.02, y0 + h1, 44, 0.035, "#fff6ea");
+  beads(r2, y0 + h1 + 0.02, 34, 0.032, "#f7a8c5");
+  beads(r2 - 0.015, CAKE_TOP, 34, 0.03, "#f7a8c5");
+  // Cream drips over the lower tier.
+  for (let i = 0; i < 26; i++) {
+    const a = (i / 26) * Math.PI * 2 + rng() * 0.08;
+    const len = 0.05 + rng() * 0.11;
+    const d = new THREE.CapsuleGeometry(0.022, len, 4, 8);
+    d.translate(Math.cos(a) * (r1 + 0.005), y0 + h1 - len / 2 - 0.01, Math.sin(a) * (r1 + 0.005));
+    add(d, "#fff6ea");
+  }
+  // Strawberries on the lower tier's shelf.
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.13;
+    const r = (r1 + r2) / 2 + 0.01;
+    const berry = new THREE.SphereGeometry(0.045, 14, 10).scale(1, 1.25, 1);
+    berry.translate(Math.cos(a) * r, y0 + h1 + 0.05, Math.sin(a) * r);
+    add(berry, "#d8213a");
+    add(new THREE.ConeGeometry(0.03, 0.02, 6).translate(Math.cos(a) * r, y0 + h1 + 0.11, Math.sin(a) * r), "#3f8a3a");
+  }
+  // Sprinkles on the top tier: sides and top.
+  const sprinkle = new THREE.CapsuleGeometry(0.006, 0.022, 2, 5);
+  for (let i = 0; i < 260; i++) {
+    const g = sprinkle.clone();
+    const color = PARTY_COLORS[Math.floor(rng() * PARTY_COLORS.length)];
+    if (i < 170) {
+      const a = rng() * Math.PI * 2;
+      const y = y0 + h1 + 0.05 + rng() * (h2 - 0.09);
+      g.applyMatrix4(m4(Math.cos(a) * (r2 + 0.004), y, Math.sin(a) * (r2 + 0.004), 0, -a, rng() * Math.PI));
+    } else {
+      const a = rng() * Math.PI * 2;
+      const r = Math.sqrt(rng()) * (r2 - 0.06);
+      g.applyMatrix4(m4(Math.cos(a) * r, CAKE_TOP + 0.004, Math.sin(a) * r, Math.PI / 2, 0, rng() * Math.PI));
+    }
+    add(g, color);
+  }
+  return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)).map((g) => {
+    for (const k of Object.keys(g.attributes)) if (!["position", "normal", "color"].includes(k)) g.deleteAttribute(k);
+    return g;
+  }));
+}
+
+/** The cake: candles light one by one, flicker, then blow out together for the wish. */
+function Cake() {
+  const geometry = useMemo(() => cakeGeometry(), []);
+  const material = useMemo(() => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.02 }), []);
+  const candles = useMemo(
+    () =>
+      Array.from({ length: CANDLES }, (_, i) => {
+        const a = (i / CANDLES) * Math.PI * 2 + 0.3;
+        return { x: Math.cos(a) * 0.24, z: Math.sin(a) * 0.24, color: PARTY_COLORS[i % PARTY_COLORS.length], seed: i * 1.7 };
+      }),
+    [],
+  );
+  const mats = useMemo(
+    () => ({
+      candles: Object.fromEntries(PARTY_COLORS.map((c) => [c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, emissive: c, emissiveIntensity: 0.08 })])),
+      stripe: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.4 }),
+      wick: new THREE.MeshStandardMaterial({ color: "#2a2018", roughness: 1 }),
+      flame: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.7, 0.55), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
+      core: new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 3.0, 2.4) }),
+      smoke: new THREE.MeshBasicMaterial({ color: "#cfc6d6", transparent: true, opacity: 0, depthWrite: false }),
+    }),
+    [],
+  );
+  const flames = useRef<(THREE.Group | null)[]>([]);
+  const smokes = useRef<(THREE.Mesh | null)[]>([]);
+  const light = useRef<THREE.PointLight>(null);
+  const CH = 0.2;
+  useFrame(() => {
+    const t = worldUniforms.uSeq.value;
+    const e = worldUniforms.uTime.value;
+    let lit = 0;
+    candles.forEach((c, i) => {
+      const g = flames.current[i];
+      const on = t <= 0 ? 0 : clamp01((t - CANDLE_LIGHT(i)) / 0.35);
+      // The wish: each flame leans away from the breath, then goes out.
+      const blowK = clamp01((t - BLOW - i * 0.04) / 0.45);
+      const k = on * (1 - blowK);
+      lit += k;
+      if (g) {
+        const flick = 1 + Math.sin(e * 17 + c.seed) * 0.08 + Math.sin(e * 31 + c.seed * 2) * 0.05;
+        const pop = on < 1 ? 1 + Math.sin(on * Math.PI) * 0.4 : 1;
+        g.visible = k > 0.01;
+        g.scale.set(k * pop, k * pop * flick, k * pop);
+        g.rotation.z = Math.sin(e * 3 + c.seed) * 0.06 + blowK * 0.9;
+      }
+      const sm = smokes.current[i];
+      if (sm) {
+        const s = clamp01((t - BLOW - 0.3) / 3);
+        sm.visible = s > 0 && s < 1;
+        sm.position.y = CH + 0.06 + s * 0.5;
+        sm.position.x = Math.sin(s * 6 + c.seed) * 0.03;
+        sm.scale.setScalar(0.02 + s * 0.06);
+        (sm.material as THREE.MeshBasicMaterial).opacity = Math.sin(s * Math.PI) * 0.25;
+      }
+    });
+    if (light.current) light.current.intensity = lit * 0.75 * (0.92 + 0.08 * Math.sin(e * 13));
+  });
+  return (
+    <group>
+      <mesh geometry={geometry} material={material} castShadow receiveShadow />
+      {candles.map((c, i) => (
+        <group key={i} position={[c.x, CAKE_TOP, c.z]}>
+          <mesh material={mats.candles[c.color]} position={[0, CH / 2, 0]} castShadow>
+            <cylinderGeometry args={[0.018, 0.018, CH, 14]} />
+          </mesh>
+          {[0.04, 0.09, 0.14].map((y) => (
+            <mesh key={y} material={mats.stripe} position={[0, y, 0]} rotation-z={0.35}>
+              <cylinderGeometry args={[0.0185, 0.0185, 0.012, 14]} />
+            </mesh>
+          ))}
+          <mesh material={mats.wick} position={[0, CH + 0.012, 0]}>
+            <cylinderGeometry args={[0.003, 0.003, 0.025, 5]} />
+          </mesh>
+          <group ref={(el) => void (flames.current[i] = el)} position={[0, CH + 0.03, 0]} visible={false}>
+            <mesh material={mats.flame} position={[0, 0.03, 0]} scale={[0.024, 0.055, 0.024]}>
+              <sphereGeometry args={[1, 14, 10]} />
+            </mesh>
+            <mesh material={mats.core} position={[0, 0.018, 0]} scale={[0.01, 0.022, 0.01]}>
+              <sphereGeometry args={[1, 10, 8]} />
+            </mesh>
+          </group>
+          <mesh ref={(el) => void (smokes.current[i] = el)} material={mats.smoke.clone()} visible={false}>
+            <sphereGeometry args={[1, 10, 8]} />
+          </mesh>
+        </group>
+      ))}
+      <pointLight ref={light} color="#ffb05a" position={[0, CAKE_TOP + 0.45, 0.1]} distance={5} decay={1.6} intensity={0} castShadow={false} />
     </group>
   );
 }

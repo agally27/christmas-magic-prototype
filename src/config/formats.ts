@@ -1,7 +1,7 @@
 import type { GreetingConfig } from "./greeting";
 import { OCCASIONS, type Occasion } from "./occasions";
 
-export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "carol-singers" | "runaway-letter" | "lighthouse" | "gingerbread-mice" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "pub-crawl" | "frozen-lake" | "ice-rink" | "village-lights" | "home-station" | "snow-friend" | "birthday-cake" | "birthday-balloons" | "birthday-wish" | "birthday-present";
+export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "carol-singers" | "runaway-letter" | "lighthouse" | "gingerbread-mice" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "pub-crawl" | "frozen-lake" | "ice-rink" | "village-lights" | "home-station" | "snow-friend" | "birthday-gift" | "wishing-cake" | "birthday-cake" | "birthday-balloons" | "birthday-wish" | "birthday-present";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
 /** `hidden` formats still play from their link but are not offered in the studio. */
@@ -48,6 +48,8 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   "wren-wreath": { title: "The Wren and the Wreath", path: "/cards/wren-wreath", kind: "card" },
   "village-lights": { title: "Lights in the Snow", path: "/cards/village-lights", kind: "card" },
   "home-station": { title: "Home for Christmas", path: "/cards/home-station", kind: "card" },
+  "birthday-gift": { title: "The Birthday Present", path: "/birthday-gift", kind: "world", occasion: "birthday" },
+  "wishing-cake": { title: "The Wishing Cake", path: "/wishing-cake", kind: "world", occasion: "birthday" },
   "birthday-cake": { title: "The Birthday Cake", path: "/cards/birthday-cake", kind: "card", occasion: "birthday" },
   "birthday-balloons": { title: "Up, Up and Away", path: "/cards/birthday-balloons", kind: "card", occasion: "birthday" },
   "birthday-wish": { title: "Make a Wish", path: "/cards/birthday-wish", kind: "card", occasion: "birthday" },

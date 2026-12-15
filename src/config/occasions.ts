@@ -11,6 +11,10 @@ export interface OccasionText {
   label: string;
   /** Shown above the name on cards and at the top of the film's letter. */
   kicker: string;
+  /** The small line at the top of the studio. */
+  brand: string;
+  /** Above the name before a 3D world plays. */
+  worldFor: string;
   /** Above the name before a film plays. */
   storyFor: string;
   /** "A ___ for Kelly" in link previews. */
@@ -27,6 +31,8 @@ export const OCCASIONS: Record<Occasion, OccasionText> = {
   christmas: {
     label: "Christmas",
     kicker: "Merry Christmas",
+    brand: "Christmas Magic",
+    worldFor: "A gift of Christmas magic for",
     storyFor: "A Christmas story for",
     gift: "Christmas gift",
     heading: "Make a greeting",
@@ -37,10 +43,12 @@ export const OCCASIONS: Record<Occasion, OccasionText> = {
   birthday: {
     label: "Birthday",
     kicker: "Happy Birthday",
+    brand: "Birthday Wishes",
+    worldFor: "A birthday surprise for",
     storyFor: "A birthday story for",
     gift: "birthday surprise",
     heading: "Make a birthday greeting",
-    intro: "Paint your own, or write your birthday wishes once and send them as any of the cards below.",
+    intro: "Paint your own, or write your birthday wishes once and send them as any of the worlds and cards below.",
     message: "Wishing you the happiest of birthdays,\nfull of laughter, cake and all the people you love.",
     subtitle: "Have the most wonderful day",
   },

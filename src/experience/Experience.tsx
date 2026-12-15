@@ -8,6 +8,7 @@ import { VoiceButton } from "@/audio/VoiceButton";
 import { soundtrack } from "@/audio/soundtrack";
 import { EXAMPLE_GREETING, type GreetingConfig } from "@/config/greeting";
 import { loadGreeting } from "@/config/loadGreeting";
+import { OCCASIONS, withExampleFor } from "@/config/occasions";
 import { Timeline } from "@/engine";
 import { Editor } from "./Editor";
 import { Captions, GREETING_DELAY, GreetingReveal, IntroGate, Letterbox } from "./Overlays";
@@ -22,11 +23,12 @@ import { WORLDS, type WorldId } from "./worlds";
 export default function Experience({ world: worldId = "village" }: { world?: WorldId }) {
   const world = WORLDS[worldId];
   const World = world.Component;
+  const occasion = world.occasion ?? "christmas";
   const timeline = useMemo(() => new Timeline(world.chapters), [world]);
   const music = useMemo(() => new MusicEngine(), []);
   const chapter = useChapter(timeline);
 
-  const [config, setConfig] = useState<GreetingConfig>(EXAMPLE_GREETING);
+  const [config, setConfig] = useState<GreetingConfig>(() => withExampleFor(EXAMPLE_GREETING, WORLDS[worldId].occasion ?? "christmas"));
   const [configLoaded, setConfigLoaded] = useState(false);
   const [worldReady, setWorldReady] = useState(false);
   const [started, setStarted] = useState(false);
@@ -50,7 +52,7 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
     let cancelled = false;
     loadGreeting(window.location.search).then((c) => {
       if (cancelled) return;
-      setConfig(c);
+      setConfig(withExampleFor(c, occasion));
       music.trackId = c.music;
       setConfigLoaded(true);
     });
@@ -58,7 +60,7 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
       cancelled = true;
       music.dispose();
     };
-  }, [music, timeline]);
+  }, [music, timeline, occasion]);
 
   // Live edits to the music choice switch tracks without a reload.
   useEffect(() => {
@@ -128,7 +130,7 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
         extra={config.voice ? <VoiceButton engine={music} senderName={config.senderName} visible /> : undefined}
       />
 
-      <IntroGate config={config} ready={worldReady && configLoaded} visible={!started} onBegin={begin} />
+      <IntroGate kicker={OCCASIONS[occasion].worldFor} config={config} ready={worldReady && configLoaded} visible={!started} onBegin={begin} />
 
       {/* Top-right controls: music and a quiet skip / replay. */}
       <div className="pointer-events-none absolute top-0 right-0 z-40 flex items-center gap-3 p-[max(1rem,env(safe-area-inset-top))] sm:p-6">
@@ -152,7 +154,7 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
         }`}
       >
         <a
-          href="/"
+          href={occasion === "christmas" ? "/" : `/${occasion}`}
           data-ui
           className={`font-sans text-[11px] tracking-[0.3em] text-gold-100/50 uppercase transition hover:text-gold-100 ${
             chapter === "epilogue" ? "pointer-events-auto" : ""

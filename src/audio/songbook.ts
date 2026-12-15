@@ -339,6 +339,20 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Fly with me tonight,\nover the rooftops, over the snow,\n{N}, {N}, this is for you,\nhold my hand and off we go",
     outro: "Morning comes, my friend is here,\nMerry Christmas, {N}",
   },
+  "birthday-gift": {
+    timing: WORLD_12,
+    intro: "Something's waiting in the garden,\nwrapped in pink and tied with gold",
+    verse: "Can you hear it wriggle, giggle,\nhop and jiggle, wiggle too,\nlittle ribbon, come undone now,\nthere's a secret here for you",
+    chorus: "Pop goes the present, up goes the light,\nconfetti and colours, a birthday so bright,\n{N}, {N}, this is for you,\nhappy birthday, it's all for you",
+    outro: "Every sparkle, every light,\nhappy birthday, {N}",
+  },
+  "wishing-cake": {
+    timing: WORLD_12,
+    intro: "Lights down low, hush, everyone,\nthe birthday cake is here",
+    verse: "One little candle, two and three,\nfour and five for all to see,\nsix and seven, glowing bright,\nthe sweetest cake you've seen tonight",
+    chorus: "Close your eyes and make a wish,\nblow the candles, one, two, three,\n{N}, {N}, confetti everywhere,\nhappy birthday, from me",
+    outro: "Make a wish and hold it near,\nhappy birthday, {N}",
+  },
   "birthday-cake": {
     timing: CARD,
     intro: "Hush now, tiptoe, here we go,\nseven candles in a row",

@@ -237,6 +237,8 @@ Every format belongs to an occasion (`occasion` on `FORMATS`, card designs, pain
 
 Birthday cards so far are drawn in code (`src/cards/BirthdayCards.tsx`): **The Birthday Cake**, **Up, Up and Away**, **Make a Wish** and **The Present**, each with its own song and instrumental score in `public/audio/birthday`. "Create your own" also works for birthdays: the planner, house style and score prompts are switched to birthdays, and the custom scenes have coloured sparkles instead of snow.
 
+There are two birthday 3D worlds, built on the engine behind The Gift (`src/engine/worlds/GiftWorld.tsx`, with a `party` theme: plum dusk sky, meadow instead of snow, balloons, rainbow confetti): **The Birthday Present** (`/birthday-gift`), a pink polka-dot present that unties itself and bursts into confetti, and **The Wishing Cake** (`/wishing-cake`), where seven candles light one by one and blow out for the wish. Each has its own song in `public/audio/worlds`. Worlds take `occasion` in `src/experience/worlds.ts`, which sets the intro ("A birthday surprise for") and the example message.
+
 To add another occasion: add it to `OCCASIONS`, give its formats `occasion`, and add a background in the studio's `BACKGROUNDS` and a colour block in `globals.css`.
 
 ## Create your own

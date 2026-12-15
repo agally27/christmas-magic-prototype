@@ -86,6 +86,22 @@ const WORLD_FORMATS: Format[] = [
     kind: "world",
     occasion: "christmas",
   },
+  {
+    id: "birthday-gift",
+    title: "The Birthday Present",
+    tagline: "A pink present among the balloons wriggles, unties itself and bursts into rainbow confetti.",
+    path: "/birthday-gift",
+    kind: "world",
+    occasion: "birthday",
+  },
+  {
+    id: "wishing-cake",
+    title: "The Wishing Cake",
+    tagline: "A birthday cake in a garden of balloons. The candles light one by one, then it's time to make a wish.",
+    path: "/wishing-cake",
+    kind: "world",
+    occasion: "birthday",
+  },
 ];
 
 const cardFormat = (c: CardDesign): Format => ({
@@ -312,7 +328,7 @@ export function Studio({ initialOccasion = "christmas" }: { initialOccasion?: Oc
         </nav>
 
         <header className="mt-8 text-center">
-          <p className="font-sans text-[11px] tracking-[0.5em] text-gold-200/70 uppercase">Christmas Magic</p>
+          <p className="font-sans text-[11px] tracking-[0.5em] text-gold-200/70 uppercase">{theme.brand}</p>
           <h1 key={occasion} className="reveal text-gilded mt-3 font-script text-[clamp(2.8rem,8vw,5rem)] leading-[1.15]">
             {theme.heading}
           </h1>

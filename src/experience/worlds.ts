@@ -1,6 +1,9 @@
 import type { ComponentType } from "react";
 import { DEFAULT_NARRATION, type Narration } from "@/config/greeting";
+import type { Occasion } from "@/config/occasions";
 import {
+  BirthdayCakeWorld,
+  BirthdayGiftWorld,
   ChristmasWorld,
   GLOBE_CHAPTERS,
   IcePalaceWorld,
@@ -21,7 +24,7 @@ import {
   type WorldProps,
 } from "@/engine";
 
-export type WorldId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "ice-rink";
+export type WorldId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "ice-rink" | "birthday-gift" | "wishing-cake";
 
 export interface WorldDefinition {
   id: WorldId;
@@ -37,6 +40,8 @@ export interface WorldDefinition {
   /** The world's own song, played by default (like the painted stories). */
   song?: { src: string; title: string };
   Component: ComponentType<WorldProps>;
+  /** Christmas unless set. */
+  occasion?: Occasion;
 }
 
 /** Every cinematic world the studio offers. */
@@ -149,5 +154,37 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
     hint: "Drag to look around",
     song: { src: "/audio/worlds/ice-rink.mp3", title: "Meet Me on the Ice" },
     Component: RinkWorld,
+  },
+  "birthday-gift": {
+    id: "birthday-gift",
+    title: "The Birthday Present",
+    tagline: "A pink present among the balloons wriggles, unties itself and bursts into rainbow confetti.",
+    path: "/birthday-gift",
+    chapters: GIFT_CHAPTERS,
+    narration: {
+      opening: "At the bottom of the garden…",
+      discovery: "…something can hardly wait,",
+      exploration: "and it's all for you.",
+    },
+    hint: "Drag to look around",
+    song: { src: "/audio/worlds/birthday-gift.mp3", title: "Pop Goes the Present" },
+    Component: BirthdayGiftWorld,
+    occasion: "birthday",
+  },
+  "wishing-cake": {
+    id: "wishing-cake",
+    title: "The Wishing Cake",
+    tagline: "A birthday cake in a garden of balloons. The candles light one by one, then it's time to make a wish.",
+    path: "/wishing-cake",
+    chapters: GIFT_CHAPTERS,
+    narration: {
+      opening: "Lights down low, everyone…",
+      discovery: "…one candle, then another,",
+      exploration: "now close your eyes and make a wish.",
+    },
+    hint: "Drag to look around",
+    song: { src: "/audio/worlds/wishing-cake.mp3", title: "Make a Wish" },
+    Component: BirthdayCakeWorld,
+    occasion: "birthday",
   },
 };

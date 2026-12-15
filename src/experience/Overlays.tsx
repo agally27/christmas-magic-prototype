@@ -10,8 +10,10 @@ export function IntroGate({
   ready,
   visible,
   onBegin,
+  kicker = "A gift of Christmas magic for",
 }: {
   config: GreetingConfig;
+  kicker?: string;
   ready: boolean;
   visible: boolean;
   onBegin: () => void;
@@ -27,7 +29,7 @@ export function IntroGate({
       }}
     >
       <p className="reveal font-sans text-[11px] font-light tracking-[0.5em] text-gold-200/80 uppercase" style={{ animationDelay: "0.3s" }}>
-        A gift of Christmas magic for
+        {kicker}
       </p>
       <div className="reveal mt-4" style={{ animationDelay: "0.8s" }}>
         <h1 className="text-gilded max-w-[92vw] px-4 py-2 font-script text-[clamp(3.6rem,13vw,8.5rem)] leading-[1.1]">
