@@ -337,6 +337,8 @@ export async function POST(request: Request) {
     console.error("create", message);
     return Response.json(
       {
+        // A short, safe hint for whoever runs the site (never the key or the raw reply).
+        reason: reasonFor(message),
         error:
           message === "moderation"
             ? "The painters couldn't paint that one. Try describing it a little differently."
@@ -345,4 +347,18 @@ export async function POST(request: Request) {
       { status: 502 },
     );
   }
+}
+
+/** Sorts a failure into a cause the site owner can act on. */
+function reasonFor(message: string) {
+  if (message === "moderation") return "moderation";
+  if (/^(plan|image) 401/.test(message)) return "openai-key-rejected";
+  if (/insufficient_quota|billing/i.test(message)) return "openai-no-credit";
+  if (/verif/i.test(message)) return "openai-org-not-verified";
+  if (/^(plan|image) 429/.test(message)) return "openai-rate-limited";
+  if (/^(plan|image) 403/.test(message)) return "openai-permission";
+  if (/^(plan|image) 404/.test(message) || /model/i.test(message)) return "openai-model";
+  if (/^plan/.test(message)) return "openai-plan";
+  if (/^image/.test(message)) return "openai-image";
+  return "other";
 }
