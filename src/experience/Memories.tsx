@@ -12,8 +12,8 @@ const FOUR = [
 ];
 /** Six bubbles: corners first, then one either side of the title. */
 const SIX = [
-  "landscape:top-[8%] landscape:left-[11%] portrait:top-[5%] portrait:left-[5%]",
-  "landscape:top-[7%] landscape:right-[12%] portrait:top-[17%] portrait:right-[5%]",
+  "landscape:top-[8%] landscape:left-[11%] portrait:top-[9%] portrait:left-[5%]",
+  "landscape:top-[15%] landscape:right-[15%] portrait:top-[19%] portrait:right-[5%]",
   "landscape:bottom-[8%] landscape:left-[19%] portrait:bottom-[17%] portrait:left-[6%]",
   "landscape:bottom-[9%] landscape:right-[18%] portrait:bottom-[4%] portrait:right-[7%]",
   "landscape:top-[37%] landscape:left-[2%] portrait:top-[30%] portrait:left-[9%]",
@@ -125,7 +125,8 @@ function Bubble({
     let to = Infinity;
     const range = () => {
       if (!Number.isFinite(v.duration) || v.duration <= 0) return;
-      from = (v.duration / parts) * part;
+      // A touch past the boundary, so the end of the previous part never flashes.
+      from = (v.duration / parts) * part + (part > 0 ? 0.1 : 0);
       to = (v.duration / parts) * (part + 1) - 0.05;
       v.currentTime = from;
     };
