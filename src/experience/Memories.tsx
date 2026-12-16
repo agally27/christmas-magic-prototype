@@ -127,20 +127,23 @@ function Bubble({
       if (!Number.isFinite(v.duration) || v.duration <= 0) return;
       // A touch past the boundary, so the end of the previous part never flashes.
       from = (v.duration / parts) * part + (part > 0 ? 0.1 : 0);
-      to = (v.duration / parts) * (part + 1) - 0.05;
+      to = (v.duration / parts) * (part + 1) - 0.15;
       v.currentTime = from;
     };
-    // Loop within this bubble's moment.
+    // Loop within this bubble's moment. Checked every frame (timeupdate only
+    // fires a few times a second, long enough to glimpse the next moment).
+    let raf = 0;
     const tick = () => {
       if (v.currentTime >= to || v.currentTime < from - 0.25) v.currentTime = from;
+      raf = requestAnimationFrame(tick);
     };
     if (v.readyState >= 1) range();
     v.addEventListener("loadedmetadata", range);
-    v.addEventListener("timeupdate", tick);
+    raf = requestAnimationFrame(tick);
     void v.play().catch(() => {});
     return () => {
       v.removeEventListener("loadedmetadata", range);
-      v.removeEventListener("timeupdate", tick);
+      cancelAnimationFrame(raf);
     };
   }, [part, parts]);
 
