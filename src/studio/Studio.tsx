@@ -350,9 +350,9 @@ export function Studio({ initialOccasion = "christmas" }: { initialOccasion?: Oc
           />
         </div>
 
-        <div className="mt-10 grid gap-8 lg:grid-cols-[340px_1fr] lg:gap-10">
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-[340px_1fr] lg:gap-10">
           {/* The greeting. */}
-          <section aria-labelledby="greeting-heading" className="h-fit rounded-2xl border border-white/10 bg-white/[0.035] p-5 backdrop-blur-md lg:sticky lg:top-8">
+          <section aria-labelledby="greeting-heading" className="h-fit min-w-0 rounded-2xl border border-white/10 bg-white/[0.035] p-5 backdrop-blur-md lg:sticky lg:top-8">
             <h2 id="greeting-heading" className="font-serif text-2xl text-gold-100">
               Your greeting
             </h2>
