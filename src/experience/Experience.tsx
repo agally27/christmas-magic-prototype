@@ -157,7 +157,7 @@ export default function Experience({ world: worldId = "village" }: { world?: Wor
       <World timeline={timeline} variant={config.globe} length={plan?.length} onReady={() => setWorldReady(true)} />
 
       <Letterbox active={inJourney} />
-      {(plan ?? world).memories && <Memories timeline={timeline} span={(plan ?? world).memories!} src={config.memories} />}
+      {(plan ?? world).memories && <Memories timeline={timeline} span={(plan ?? world).memories!} src={config.memories} parts={config.memoryParts} />}
       {/* Long songs end among the stars: the scene fades back behind the message. */}
       {plan?.fadeOut && (
         <div

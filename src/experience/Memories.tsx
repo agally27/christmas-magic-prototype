@@ -3,12 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 import type { Timeline } from "@/engine";
 
-/** Where each bubble floats, and when it appears (seconds after the span starts). */
-const BUBBLES = [
-  { cls: "landscape:top-[13%] landscape:left-[9%] portrait:top-[10%] portrait:left-[5%]" },
-  { cls: "landscape:top-[11%] landscape:right-[10%] portrait:top-[24%] portrait:right-[5%]" },
-  { cls: "landscape:bottom-[12%] landscape:left-[21%] portrait:bottom-[25%] portrait:left-[6%]" },
-  { cls: "landscape:bottom-[14%] landscape:right-[19%] portrait:bottom-[10%] portrait:right-[7%]" },
+/** Where each bubble floats, in the order they appear. */
+const FOUR = [
+  "landscape:top-[13%] landscape:left-[9%] portrait:top-[10%] portrait:left-[5%]",
+  "landscape:top-[11%] landscape:right-[10%] portrait:top-[24%] portrait:right-[5%]",
+  "landscape:bottom-[12%] landscape:left-[21%] portrait:bottom-[25%] portrait:left-[6%]",
+  "landscape:bottom-[14%] landscape:right-[19%] portrait:bottom-[10%] portrait:right-[7%]",
+];
+/** Six bubbles: corners first, then one either side of the title. */
+const SIX = [
+  "landscape:top-[8%] landscape:left-[11%] portrait:top-[5%] portrait:left-[5%]",
+  "landscape:top-[7%] landscape:right-[12%] portrait:top-[17%] portrait:right-[5%]",
+  "landscape:bottom-[8%] landscape:left-[19%] portrait:bottom-[17%] portrait:left-[6%]",
+  "landscape:bottom-[9%] landscape:right-[18%] portrait:bottom-[4%] portrait:right-[7%]",
+  "landscape:top-[37%] landscape:left-[2%] portrait:top-[30%] portrait:left-[9%]",
+  "landscape:top-[38%] landscape:right-[2%] portrait:bottom-[30%] portrait:right-[9%]",
 ];
 const TITLE_AT = 2.5;
 /** Seconds before the span ends that everything has faded away. */
@@ -19,7 +28,18 @@ const OUT = 3.5;
  * video plays in floating bubbles, a different moment in each (the clip is
  * split into equal parts). Without a video, a single quiet line instead.
  */
-export function Memories({ timeline, span, src }: { timeline: Timeline; span: { start: number; end: number }; src?: string }) {
+export function Memories({
+  timeline,
+  span,
+  src,
+  parts = 4,
+}: {
+  timeline: Timeline;
+  span: { start: number; end: number };
+  src?: string;
+  parts?: number;
+}) {
+  const bubbles = parts === 6 ? SIX : FOUR;
   const [t, setT] = useState(-1);
   useEffect(() => {
     let raf = 0;
@@ -40,7 +60,7 @@ export function Memories({ timeline, span, src }: { timeline: Timeline; span: { 
 
   const length = span.end - span.start;
   // One bubble every 4.5 s on a short interlude; spread out on a longer one.
-  const step = Math.min(8, Math.max(4.5, (length - 12) / 4));
+  const step = Math.min(8, Math.max(bubbles.length > 4 ? 3.5 : 4.5, (length - 12) / bubbles.length));
   const active = t >= 0;
   const leaving = t >= length - OUT;
 
@@ -73,9 +93,9 @@ export function Memories({ timeline, span, src }: { timeline: Timeline; span: { 
           </h2>
         </div>
       )}
-      {BUBBLES.map((b, i) =>
+      {bubbles.map((cls, i) =>
         active && t >= 4.5 + i * step ? (
-          <Bubble key={i} src={src} part={i} parts={BUBBLES.length} className={b.cls} leaving={leaving} delay={i * 0.25} />
+          <Bubble key={i} src={src} part={i} parts={bubbles.length} className={cls} leaving={leaving} delay={i * 0.2} />
         ) : null,
       )}
     </div>
@@ -125,7 +145,7 @@ function Bubble({
 
   return (
     <div
-      className={`memory-bubble absolute aspect-square w-[clamp(118px,25vmin,300px)] ${className} transition-all duration-[2000ms] ${
+      className={`memory-bubble absolute aspect-square ${parts > 4 ? "w-[clamp(104px,22vmin,260px)]" : "w-[clamp(118px,25vmin,300px)]"} ${className} transition-all duration-[2000ms] ${
         leaving ? "scale-75 opacity-0" : ""
       }`}
       style={{ ["--bob-delay" as string]: `${-part * 1.7}s`, transitionDelay: leaving ? `${delay}s` : undefined }}

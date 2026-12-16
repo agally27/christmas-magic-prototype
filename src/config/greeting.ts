@@ -61,6 +61,8 @@ export interface GreetingConfig {
   songTitle?: string;
   /** A short video of special memories, shown in bubbles by worlds that have a memories moment. */
   memories?: string;
+  /** How many bubbles the memories video is split into (equal parts, 4 by default). */
+  memoryParts?: number;
   /** A scene painted for this greeting from the sender's own description. */
   custom?: CustomScene;
 }
@@ -203,6 +205,8 @@ export function normaliseGreeting(
     song: raw.song === "" ? undefined : cleanAudioUrl(raw.song) ?? base.song,
     songTitle: cleanText(raw.songTitle, LIMITS.subtitle) ?? (raw.song === "" ? undefined : base.songTitle),
     memories: raw.memories === "" ? undefined : cleanAudioUrl(raw.memories) ?? base.memories,
+    memoryParts:
+      typeof raw.memoryParts === "number" && [4, 6].includes(raw.memoryParts) ? raw.memoryParts : base.memoryParts,
     custom: "custom" in raw ? cleanCustomScene(raw.custom) : base.custom,
   };
 }
