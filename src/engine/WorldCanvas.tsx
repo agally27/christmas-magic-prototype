@@ -1,5 +1,7 @@
 "use client";
 
+import * as THREE from "three";
+
 import { Environment, Lightformer, PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Bloom, EffectComposer, Noise, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
@@ -65,10 +67,10 @@ export function WorldCanvas({
     >
       <color attach="background" args={[background]} />
       <fogExp2 attach="fog" args={[background, fogDensity]} />
-      <PerformanceMonitor
-        onDecline={() => setDpr((d) => Math.max(quality.dpr[0], d - 0.25))}
-        onIncline={() => setDpr((d) => Math.min(quality.dpr[1], d + 0.25))}
-      />
+      {/* Only ever step the resolution down: every change resizes the canvas
+          and its effect buffers, which shows as a flicker, so it must not
+          bounce up and down while the sequence plays. */}
+      <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(quality.dpr[0], d - 0.25))} />
 
       <Suspense fallback={null}>
         <Environment resolution={64} frames={1} environmentIntensity={environmentIntensity}>
@@ -104,10 +106,26 @@ export function WorldCanvas({
 function ReadySignal({ onReady }: { onReady?: () => void }) {
   const frames = useRef(0);
   const done = useRef(false);
-  useFrame(({ gl }) => {
+  useFrame(({ gl, scene, camera }) => {
     if (done.current) return;
     if (process.env.NODE_ENV !== "production") (window as unknown as { __gl: unknown }).__gl = gl;
     frames.current++;
+    if (frames.current === 2) {
+      // Compile the shaders of things that only appear later (hidden until
+      // their moment), so they don't stall a frame mid-sequence.
+      const hidden: THREE.Object3D[] = [];
+      scene.traverse((o) => {
+        if (!o.visible) {
+          hidden.push(o);
+          o.visible = true;
+        }
+      });
+      try {
+        gl.compile(scene, camera);
+      } finally {
+        hidden.forEach((o) => (o.visible = false));
+      }
+    }
     if (frames.current > 3) {
       done.current = true;
       onReady?.();
