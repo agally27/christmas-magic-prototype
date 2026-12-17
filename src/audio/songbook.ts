@@ -101,6 +101,13 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
     chorus: "Open up and let it shine,\na fountain of gold so bright,\n{N}, {N}, this is for you,\nwrapped with love this Christmas night",
     outro: "The greatest gift is being loved,\nMerry Christmas, {N}",
   },
+  "starlit-tree": {
+    timing: [14, 14, 18, 46],
+    intro: "Snow is falling, soft and slow,\nall the forest hushed below",
+    verse: "In a clearing, dark and still,\nstands a tree upon the hill,\none by one the lights awake,\ngold on every branch and flake",
+    chorus: "There's a star on the top of the tree,\nlighting up the night for you and me,\n{N}, {N}, make a wish,\nup into the Christmas sky",
+    outro: "Shooting stars and northern lights,\ndancing through the winter night,\nunderneath the starlit tree,\nMerry Christmas, {N}",
+  },
   wreath: {
     timing: CARD,
     intro: "Ribbons red and ribbons gold,\na wreath upon the door",

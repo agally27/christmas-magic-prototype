@@ -21,12 +21,14 @@ import {
   LanternWorld,
   PALACE_CHAPTERS,
   SnowGlobeWorld,
+  StarlitTreeWorld,
+  STARLIT_TREE_CHAPTERS,
   VILLAGE_CHAPTERS,
   type ChapterSpan,
   type WorldProps,
 } from "@/engine";
 
-export type WorldId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "ice-rink" | "birthday-gift" | "wishing-cake";
+export type WorldId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "starlit-tree" | "cabin" | "forest" | "ice-rink" | "birthday-gift" | "wishing-cake";
 
 export interface WorldDefinition {
   id: WorldId;
@@ -145,6 +147,21 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
     },
     hint: "Drag to look around",
     Component: GiftWorld,
+  },
+  "starlit-tree": {
+    id: "starlit-tree",
+    title: "The Starlit Tree",
+    tagline: "A great tree lights up in the falling snow; climb it to the star, then look up at shooting stars and the northern lights.",
+    path: "/starlit-tree",
+    chapters: STARLIT_TREE_CHAPTERS,
+    narration: {
+      opening: "On a quiet, snowy night…",
+      discovery: "…one tree begins to glow,",
+      exploration: "and its star lights up the whole sky.",
+    },
+    hint: "Drag to look around",
+    song: { src: "/audio/worlds/starlit-tree.mp3", title: "Star on the Tree" },
+    Component: StarlitTreeWorld,
   },
   "ice-rink": {
     id: "ice-rink",

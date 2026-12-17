@@ -65,6 +65,14 @@ function buildFoliage() {
   return { foliage, tiers, topY: top.y + top.height };
 }
 
+/** Height of the star's centre above the ground (the same sums as buildFoliage). */
+export function treeStarHeight() {
+  const trunkH = TREE.height * 0.12;
+  const foliageH = TREE.height - trunkH;
+  const tierH = (foliageH / 11) * 2.1;
+  return trunkH + (foliageH - tierH * 0.7) + tierH + 0.55;
+}
+
 /** Radius of the outer foliage surface at a given height. */
 function surfaceRadius(tiers: Tier[], y: number) {
   let r = 0;

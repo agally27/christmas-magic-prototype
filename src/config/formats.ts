@@ -1,7 +1,7 @@
 import type { GreetingConfig } from "./greeting";
 import { OCCASIONS, type Occasion } from "./occasions";
 
-export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "carol-singers" | "runaway-letter" | "lighthouse" | "gingerbread-mice" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "pub-crawl" | "frozen-lake" | "ice-rink" | "village-lights" | "home-station" | "snow-friend" | "birthday-gift" | "wishing-cake" | "birthday-cake" | "birthday-balloons" | "birthday-wish" | "birthday-present";
+export type FormatId = "village" | "lanterns" | "snow-globe" | "ice-palace" | "gift" | "starlit-tree" | "cabin" | "forest" | "wreath" | "pine" | "postcard" | "robin" | "candles" | "reindeer" | "bauble" | "aurora" | "snowflakes" | "hedgehog" | "fox" | "mouse" | "owls" | "robins-way" | "lost-mitten" | "toyshop" | "sleigh-ride" | "badger-star" | "skating-pond" | "starwatch" | "tinsel-kittens" | "carol-singers" | "runaway-letter" | "lighthouse" | "gingerbread-mice" | "mistletoe-mice" | "stable-star" | "snow-squirrel" | "wren-wreath" | "pub-crawl" | "frozen-lake" | "ice-rink" | "village-lights" | "home-station" | "snow-friend" | "birthday-gift" | "wishing-cake" | "birthday-cake" | "birthday-balloons" | "birthday-wish" | "birthday-present";
 
 /** Every way a greeting can be sent. Plain data, safe for server and client. */
 /** `hidden` formats still play from their link but are not offered in the studio. */
@@ -11,6 +11,7 @@ export const FORMATS: Record<FormatId, { title: string; path: string; kind: "wor
   "snow-globe": { title: "Snow Globe", path: "/snow-globe", kind: "world" },
   "ice-palace": { title: "Ice Palace", path: "/ice-palace", kind: "world" },
   "gift": { title: "The Gift", path: "/gift", kind: "world" },
+  "starlit-tree": { title: "The Starlit Tree", path: "/starlit-tree", kind: "world" },
   "cabin": { title: "Cosy Cabin", path: "/cabin", kind: "world" },
   "ice-rink": { title: "Meet on the Ice", path: "/ice-rink", kind: "world", hidden: true },
   "forest": { title: "Firefly Forest", path: "/forest", kind: "world" },

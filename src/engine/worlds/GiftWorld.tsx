@@ -1209,7 +1209,7 @@ function Ascent({ count, window: [from, to] }: { count: number; window: [number,
  * Shooting stars: a bright head and a fading tail streaking across whatever
  * part of the sky the camera is looking at when each one is due.
  */
-function ShootingStars({ times, shots }: { times: number[]; shots: ShotList }) {
+export function ShootingStars({ times, shots }: { times: number[]; shots: ShotList }) {
   const TRAIL = 70;
   const { geometry, material } = useMemo(() => {
     const rng = mulberry32(77);

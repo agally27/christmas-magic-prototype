@@ -87,6 +87,14 @@ const WORLD_FORMATS: Format[] = [
     occasion: "christmas",
   },
   {
+    id: "starlit-tree",
+    title: "The Starlit Tree",
+    tagline: "A great tree lights up in the snow. Climb it to the star, then watch shooting stars and the northern lights.",
+    path: "/starlit-tree",
+    kind: "world",
+    occasion: "christmas",
+  },
+  {
     id: "birthday-gift",
     title: "The Birthday Present",
     tagline: "A pink present bursts open, its lights fly up into a sky full of stars, and your memories float among them.",
