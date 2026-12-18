@@ -103,10 +103,10 @@ export const SONGBOOK: Record<FormatId, SceneSong> = {
   },
   "starlit-tree": {
     timing: [14, 14, 18, 46],
-    intro: "Snow is falling, soft and slow,\nall the forest hushed below",
-    verse: "In a clearing, dark and still,\nstands a tree upon the hill,\none by one the lights awake,\ngold on every branch and flake",
-    chorus: "There's a star on the top of the tree,\nlighting up the night for you and me,\n{N}, {N}, make a wish,\nup into the Christmas sky",
-    outro: "Shooting stars and northern lights,\ndancing through the winter night,\nunderneath the starlit tree,\nMerry Christmas, {N}",
+    intro: "Snow on the pine trees, stars in the air,\nthere's something magic waiting out there",
+    verse: "One little light, then a hundred more,\nthe whole tree's glowing from the top to the floor,\nup we go, up we go, branch after branch,\nall the way up to the very top",
+    chorus: "Fly, fly, up to the sky,\nwhere the shooting stars go flying by,\n{N}, {N}, light up the night,\nthe northern lights are shining bright",
+    outro: "Wave to the moon as we sail on by,\nthe best of Christmas, up in the sky,\nso here's to you, the brightest star,\nMerry Christmas, {N}",
   },
   wreath: {
     timing: CARD,

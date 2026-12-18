@@ -151,7 +151,7 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
   "starlit-tree": {
     id: "starlit-tree",
     title: "The Starlit Tree",
-    tagline: "A great tree lights up in the falling snow; climb it to the star, then look up at shooting stars and the northern lights.",
+    tagline: "A great tree lights up in the falling snow; climb it to the star, then fly up among shooting stars and the northern lights.",
     path: "/starlit-tree",
     chapters: STARLIT_TREE_CHAPTERS,
     narration: {
@@ -160,7 +160,7 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
       exploration: "and its star lights up the whole sky.",
     },
     hint: "Drag to look around",
-    song: { src: "/audio/worlds/starlit-tree.mp3", title: "Star on the Tree" },
+    song: { src: "/audio/worlds/starlit-tree.mp3", title: "Top of the Tree" },
     Component: StarlitTreeWorld,
   },
   "ice-rink": {

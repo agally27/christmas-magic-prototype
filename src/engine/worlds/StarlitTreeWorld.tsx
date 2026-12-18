@@ -17,9 +17,9 @@ import { Firs, Motes, rolling, scatterFirs, SnowGround } from "./kit";
 /*
  * The Starlit Tree: a great Christmas tree alone in a snowy clearing at
  * night. Its lights wake as we arrive, then the camera climbs the tree,
- * branch by branch, to the star, which bursts into light. From there we look
- * up: northern lights unfold and shooting stars fall, and we drift back down
- * to the glowing tree for the message.
+ * branch by branch, to the star, which bursts into light. From there we fly
+ * up into the night sky, among the northern lights and shooting stars, and
+ * swoop back down to the glowing tree for the message.
  */
 
 export const STARLIT_TREE_CHAPTERS: ChapterSpan[] = [
@@ -33,7 +33,7 @@ export const STARLIT_TREE_CHAPTERS: ChapterSpan[] = [
 const STAR_Y = treeStarHeight();
 /** When the camera reaches the star and it flares. */
 const STAR_AT = 45;
-const SHOOTING = [52, 56.5, 60, 63.5, 66, 68.5, 70.5, 72.5, 74.5];
+const SHOOTING = [53, 57, 60.5, 63.5, 66, 68.5, 70.5, 72.5, 74.5];
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ease = (x: number) => x * x * (3 - 2 * x);
@@ -63,13 +63,16 @@ const SHOTS: ShotList = {
     { t: 37, pos: C(5.5, 11.5, -6.5), target: C(0, 12, 0), fov: 46 },
     { t: 42, pos: C(5.5, 15, 4.5), target: C(0, 15.6, 0), fov: 44 },
     { t: 46, pos: C(1.4, STAR_Y - 0.2, 5.2), target: C(0, STAR_Y, 0), fov: 40 },
-    // Interlude: rise past the star and look up into the sky.
-    { t: 52, pos: C(0.5, STAR_Y + 1.6, 6.2), target: C(0, 30, -20), fov: 58 },
-    { t: 60, pos: C(-0.6, STAR_Y + 2.2, 6.6), target: C(-9, 32, -30), fov: 60 },
-    { t: 68, pos: C(0.6, STAR_Y + 2.2, 6.6), target: C(9, 32, -30), fov: 60 },
-    { t: 74, pos: C(0, STAR_Y + 1.8, 7.2), target: C(0, 27, -26), fov: 58 },
-    // Finale: drift back down and away to the whole glowing tree.
-    { t: 82, pos: C(3, 9, 30), target: C(0, 10, 0), fov: 46 },
+    // Interlude: lift off from the star and fly up into the night sky,
+    // among the stars, the northern lights and the shooting stars.
+    { t: 49.5, pos: C(1.2, STAR_Y + 4, 6.5), target: C(0, 40, -14), fov: 54 },
+    { t: 54, pos: C(0, 31, 3.5), target: C(-6, 58, -42), fov: 60 },
+    { t: 60, pos: C(-3, 46, -3), target: C(-26, 76, -72), fov: 62 },
+    { t: 67, pos: C(2, 56, -9), target: C(26, 87, -82), fov: 62 },
+    { t: 73, pos: C(0, 60, -11), target: C(0, 90, -92), fov: 60 },
+    // Finale: swoop back down to the whole glowing tree.
+    { t: 80, pos: C(8, 28, 40), target: C(0, 12, 0), fov: 50 },
+    { t: 86, pos: C(3, 10, 31), target: C(0, 10, 0), fov: 46 },
     { t: 92, pos: C(1.5, 6, 34), target: C(0, 9.5, 0), fov: 44 },
   ],
   orbit: {
