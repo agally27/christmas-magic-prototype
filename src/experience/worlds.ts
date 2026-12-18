@@ -151,7 +151,7 @@ export const WORLDS: Record<WorldId, WorldDefinition> = {
   "starlit-tree": {
     id: "starlit-tree",
     title: "The Starlit Tree",
-    tagline: "A great tree lights up in the falling snow; climb it to the star, then fly up among shooting stars and the northern lights.",
+    tagline: "A great tree lights up in the falling snow; climb it to the star, then fly up among shooting stars and the northern lights, and come back down as the whole forest lights up.",
     path: "/starlit-tree",
     chapters: STARLIT_TREE_CHAPTERS,
     narration: {

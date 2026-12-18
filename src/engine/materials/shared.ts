@@ -166,7 +166,7 @@ export function createWindowMaterial() {
  * Instanced emissive bulbs (tree lights, market strings, lantern flames).
  * Per-instance aColor and aPhase; twinkle controlled by uTwinkle.
  */
-export function createBulbMaterial(opts: { intensity?: number; twinkle?: number; treeGlow?: boolean } = {}) {
+export function createBulbMaterial(opts: { intensity?: number; twinkle?: number; treeGlow?: boolean; flicker?: number } = {}) {
   return new THREE.ShaderMaterial({
     fog: true,
     uniforms: THREE.UniformsUtils.merge([
@@ -175,6 +175,7 @@ export function createBulbMaterial(opts: { intensity?: number; twinkle?: number;
         uIntensity: { value: opts.intensity ?? 4 },
         uTwinkle: { value: opts.twinkle ?? 0.6 },
         uTreeGlowMix: { value: opts.treeGlow ? 1 : 0 },
+        uFlicker: { value: opts.flicker ?? 1 },
       },
     ]),
     vertexShader: /* glsl */ `
@@ -182,6 +183,7 @@ export function createBulbMaterial(opts: { intensity?: number; twinkle?: number;
       #include <fog_pars_vertex>
       uniform float uTime;
       uniform float uTwinkle;
+      uniform float uFlicker;
       uniform float uLights;
       attribute vec3 aColor;
       attribute float aPhase;
@@ -192,7 +194,8 @@ export function createBulbMaterial(opts: { intensity?: number; twinkle?: number;
         vColor = aColor;
         float slow = sin(uTime * 1.3 + aPhase * 6.2831);
         float fast = sin(uTime * 5.1 + aPhase * 40.0);
-        vTw = 1.0 - uTwinkle * (0.5 + 0.5 * slow) * (0.6 + 0.4 * fast);
+        // uFlicker 0 drops the quick sparkle, leaving a slow, gentle breathing.
+        vTw = 1.0 - uTwinkle * (0.5 + 0.5 * slow) * mix(1.0, 0.6 + 0.4 * fast, uFlicker);
         float order = fract(aPhase * 3.7);
         vTw *= mix(0.12, 1.0, smoothstep(order * 0.8, order * 0.8 + 0.2, uLights));
         vec4 local = instanceMatrix * vec4(position, 1.0);

@@ -116,8 +116,58 @@ const PRESENTS = [
   ["#5b1630", "#e8e2d6"],
 ] as const;
 
-export function ChristmasTree() {
+/** A little velvet bow facing +z: two loops, a knot and two tails. */
+function bowGeometry() {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const side of [-1, 1]) {
+    const loop = new THREE.TorusGeometry(0.1, 0.032, 6, 14);
+    loop.scale(1, 0.62, 0.55);
+    loop.rotateZ(side * 0.3);
+    loop.translate(side * 0.11, 0.02, 0);
+    parts.push(loop);
+    const tail = new THREE.BoxGeometry(0.055, 0.26, 0.02);
+    tail.translate(0, -0.13, 0);
+    tail.rotateZ(side * 0.32);
+    tail.translate(side * 0.02, -0.02, 0.01);
+    parts.push(tail);
+  }
+  parts.push(new THREE.SphereGeometry(0.048, 8, 6));
+  return mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)).map((g) => {
+    for (const n of Object.keys(g.attributes)) if (!["position", "normal"].includes(n)) g.deleteAttribute(n);
+    return g;
+  }), false);
+}
+
+/** A glass teardrop, about 1.4 tall, hanging from its top at the origin. */
+function dropGeometry() {
+  const profile = [
+    [0, -1.4], [0.1, -1.15], [0.24, -0.82], [0.38, -0.5], [0.42, -0.3], [0.36, -0.12], [0.18, 0.0], [0.07, 0.05], [0, 0.06],
+  ].map(([x, y]) => new THREE.Vector2(x, y));
+  return new THREE.LatheGeometry(profile, 14);
+}
+
+/** An icicle about 1 long, hanging from its top at the origin. */
+function icicleGeometry() {
+  const g = new THREE.ConeGeometry(0.11, 1, 7, 1);
+  g.rotateX(Math.PI);
+  g.translate(0, -0.5, 0);
+  return g;
+}
+
+const DETAIL_ORNAMENTS = ["#c0c7d1", "#e6d2a8", "#b03a48", "#d8a7a0", "#8a1622", "#f1ece2", "#2a4f8a", "#c9a24a"];
+const DROP_COLORS = ["#d9b25a", "#c0c7d1", "#9e1622", "#e8e2d6"];
+
+export interface ChristmasTreeProps {
+  /** Slow, soft twinkle with no quick sparkle and a steady star halo. */
+  calm?: boolean;
+  /** Extra decorations: silver garlands, velvet bows, small baubles, glass drops and icicles. */
+  detailed?: boolean;
+}
+
+export function ChristmasTree({ calm = false, detailed = false }: ChristmasTreeProps = {}) {
   const ornaments = useRef<THREE.InstancedMesh>(null);
+  const drops = useRef<THREE.InstancedMesh>(null);
+  const icicles = useRef<THREE.InstancedMesh>(null);
   const bulbs = useRef<THREE.InstancedMesh>(null);
   const star = useRef<THREE.Group>(null);
 
@@ -258,17 +308,98 @@ export function ChristmasTree() {
       base.add("painted", paint(bow, "#a3141f"));
     }
 
+    // Extra decorations, from their own random stream so the rest stays put.
+    const dropData: { pos: THREE.Vector3; scale: number; color: THREE.Color }[] = [];
+    const icicleData: { pos: THREE.Vector3; scale: THREE.Vector3 }[] = [];
+    let silver: THREE.BufferGeometry | null = null;
+    if (detailed) {
+      const drng = mulberry32(303);
+      const bow = bowGeometry();
+      tiers.forEach((tier, ti) => {
+        if (ti >= tiers.length - 1) return;
+        const k = ti / (tiers.length - 1);
+        // Velvet bows perched on the branch tips.
+        const nb = Math.round(3 + tier.radius * 1.1);
+        for (let i = 0; i < nb; i++) {
+          const a = ((i + 0.5) / nb) * Math.PI * 2 + ti * 0.7 + drng() * 0.3;
+          const r = tier.radius * (0.84 + drng() * 0.06);
+          const y = tier.y - tier.droop * 0.45 + 0.08;
+          const s = 1.15 + tier.radius * 0.14;
+          const m = new THREE.Matrix4()
+            .makeRotationY(Math.PI / 2 - a)
+            .premultiply(new THREE.Matrix4().makeTranslation(Math.cos(a) * r, y, Math.sin(a) * r))
+            .multiply(new THREE.Matrix4().makeScale(s, s, s));
+          base.add("painted", paint(bow.clone(), drng() < 0.8 ? "#a3141f" : "#c9a24a"), m);
+        }
+        // Small baubles tucked into the branches.
+        const ns = Math.round(5 + tier.radius * 3);
+        for (let i = 0; i < ns; i++) {
+          const y = tier.y - tier.droop * 0.3 + drng() * tier.height * 0.35;
+          const r = surfaceRadius(tiers, y) * (0.78 + drng() * 0.1);
+          if (r < 0.3) continue;
+          const a = drng() * Math.PI * 2;
+          ornamentData.push({
+            pos: new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r),
+            scale: 0.07 + drng() * 0.06 + tier.radius * 0.006,
+            color: new THREE.Color(pick(drng, DETAIL_ORNAMENTS)),
+          });
+        }
+        // Glass teardrops hanging from the tips.
+        const nd = Math.round(2 + tier.radius * 1.3);
+        for (let i = 0; i < nd; i++) {
+          const a = (i / nd) * Math.PI * 2 + ti * 1.3 + drng() * 0.4;
+          const r = tier.radius * (0.8 + drng() * 0.08);
+          dropData.push({
+            pos: new THREE.Vector3(Math.cos(a) * r, tier.y - tier.droop * 0.7 - 0.05, Math.sin(a) * r),
+            scale: 0.16 + drng() * 0.06 + (1 - k) * 0.05,
+            color: new THREE.Color(pick(drng, DROP_COLORS)),
+          });
+        }
+        // Frosty icicles along the lower edge of each tier.
+        const ni = Math.round(5 + tier.radius * 2.2);
+        for (let i = 0; i < ni; i++) {
+          const a = drng() * Math.PI * 2;
+          const r = tier.radius * (0.86 + drng() * 0.08);
+          const len = 0.22 + drng() * 0.3;
+          icicleData.push({
+            pos: new THREE.Vector3(Math.cos(a) * r, tier.y - tier.droop * 0.62, Math.sin(a) * r),
+            scale: new THREE.Vector3(0.5 + drng() * 0.3, len, 0.5 + drng() * 0.3),
+          });
+        }
+      });
+      // Two strands of silver beads, swagged the other way to the gold.
+      const strands: THREE.BufferGeometry[] = [];
+      for (let s = 0; s < 2; s++) {
+        const pts: THREE.Vector3[] = [];
+        const turns = 2.2;
+        const n = 80;
+        for (let i = 0; i <= n; i++) {
+          const k = i / n;
+          const y0 = yStart + 1.0 + (yEnd - yStart - 2.2) * k;
+          const y = y0 - Math.abs(Math.sin(k * turns * Math.PI * 4 + 1.2)) * 0.3;
+          const a = -k * turns * Math.PI * 2 + s * Math.PI + 0.3;
+          const r = surfaceRadius(tiers, y) * 0.94 + 0.07;
+          pts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+        }
+        strands.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 320, 0.032, 5));
+      }
+      silver = mergeGeometries(strands, false);
+    }
+
     return {
       foliage,
       tiers,
       topY,
       ornamentData,
+      dropData,
+      icicleData,
       bulbData,
       garland,
+      silver,
       basePainted: base.build("painted")!,
       baseSnow: base.build("snow")!,
     };
-  }, []);
+  }, [detailed]);
 
   const materials = useMemo(() => {
     const foliage = applyWindSway(
@@ -277,7 +408,11 @@ export function ChristmasTree() {
       TREE.height,
     );
     const ornament = new THREE.MeshStandardMaterial({ roughness: 0.18, metalness: 0.75, envMapIntensity: 1.6 });
-    const bulb = bindWorldUniforms(createBulbMaterial({ intensity: 5.5, twinkle: 0.35, treeGlow: true }));
+    const bulb = bindWorldUniforms(
+      calm
+        ? createBulbMaterial({ intensity: 5.5, twinkle: 0.16, flicker: 0, treeGlow: true })
+        : createBulbMaterial({ intensity: 5.5, twinkle: 0.35, treeGlow: true }),
+    );
     const garland = new THREE.MeshStandardMaterial({ color: "#d4a548", metalness: 0.9, roughness: 0.3, envMapIntensity: 1.5 });
     const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
     const snow = createSnowMaterial();
@@ -289,8 +424,20 @@ export function ChristmasTree() {
       roughness: 0.3,
       toneMapped: false,
     });
-    return { foliage, ornament, bulb, garland, painted, snow, star };
-  }, []);
+    const silver = new THREE.MeshStandardMaterial({ color: "#dfe5ee", metalness: 0.95, roughness: 0.22, envMapIntensity: 1.7 });
+    const drop = new THREE.MeshStandardMaterial({ roughness: 0.08, metalness: 0.6, envMapIntensity: 2 });
+    const icicle = new THREE.MeshStandardMaterial({
+      color: "#e6f2ff",
+      emissive: "#6d88c8",
+      emissiveIntensity: 0.25,
+      metalness: 0.3,
+      roughness: 0.08,
+      envMapIntensity: 1.8,
+      transparent: true,
+      opacity: 0.85,
+    });
+    return { foliage, ornament, bulb, garland, painted, snow, star, silver, drop, icicle };
+  }, [calm]);
 
   const bulbGeometry = useMemo(() => {
     const g = new THREE.SphereGeometry(0.075, 10, 8);
@@ -307,6 +454,8 @@ export function ChristmasTree() {
   }, [built]);
 
   const ornamentGeometry = useMemo(() => new THREE.SphereGeometry(1, 16, 12), []);
+  const dropGeo = useMemo(() => dropGeometry(), []);
+  const icicleGeo = useMemo(() => icicleGeometry(), []);
   const starGeo = useMemo(() => starGeometry(), []);
 
   useLayoutEffect(() => {
@@ -320,6 +469,22 @@ export function ChristmasTree() {
       ornaments.current.instanceMatrix.needsUpdate = true;
       if (ornaments.current.instanceColor) ornaments.current.instanceColor.needsUpdate = true;
     }
+    if (drops.current) {
+      built.dropData.forEach((o, i) => {
+        m.makeScale(o.scale, o.scale, o.scale).setPosition(o.pos);
+        drops.current!.setMatrixAt(i, m);
+        drops.current!.setColorAt(i, o.color);
+      });
+      drops.current.instanceMatrix.needsUpdate = true;
+      if (drops.current.instanceColor) drops.current.instanceColor.needsUpdate = true;
+    }
+    if (icicles.current) {
+      built.icicleData.forEach((o, i) => {
+        m.makeScale(o.scale.x, o.scale.y, o.scale.z).setPosition(o.pos);
+        icicles.current!.setMatrixAt(i, m);
+      });
+      icicles.current.instanceMatrix.needsUpdate = true;
+    }
     if (bulbs.current) {
       built.bulbData.forEach((b, i) => {
         m.makeTranslation(b.pos.x, b.pos.y, b.pos.z);
@@ -331,10 +496,10 @@ export function ChristmasTree() {
 
   const halo: GlowSpec[] = useMemo(
     () => [
-      { position: [0, built.topY + 0.55, 0], color: "#ffc66b", size: 7, flicker: 0.15, base: 0.6 },
+      { position: [0, built.topY + 0.55, 0], color: "#ffc66b", size: 7, flicker: calm ? 0 : 0.15, base: 0.6 },
       { position: [0, built.topY + 0.55, 0], color: "#fff1cf", size: 2.2, flicker: 0, base: 0.6 },
     ],
-    [built],
+    [built, calm],
   );
 
   useFrame(({ clock }) => {
@@ -351,12 +516,20 @@ export function ChristmasTree() {
     <group position={[TREE.x, 0, TREE.z]}>
       <mesh geometry={built.foliage} material={materials.foliage} castShadow receiveShadow />
       <mesh geometry={built.garland} material={materials.garland} castShadow />
+      {built.silver && <mesh geometry={built.silver} material={materials.silver} castShadow />}
+      {built.dropData.length > 0 && (
+        <instancedMesh key={`d${built.dropData.length}`} ref={drops} args={[dropGeo, materials.drop, built.dropData.length]} castShadow />
+      )}
+      {built.icicleData.length > 0 && (
+        <instancedMesh key={`i${built.icicleData.length}`} ref={icicles} args={[icicleGeo, materials.icicle, built.icicleData.length]} />
+      )}
       <instancedMesh
+        key={`o${built.ornamentData.length}`}
         ref={ornaments}
         args={[ornamentGeometry, materials.ornament, built.ornamentData.length]}
         castShadow
       />
-      <instancedMesh ref={bulbs} args={[bulbGeometry, materials.bulb, built.bulbData.length]} frustumCulled={false} />
+      <instancedMesh key={`b${calm}`} ref={bulbs} args={[bulbGeometry, materials.bulb, built.bulbData.length]} frustumCulled={false} />
       <mesh geometry={built.basePainted} material={materials.painted} castShadow receiveShadow />
       <mesh geometry={built.baseSnow} material={materials.snow} receiveShadow />
       <group ref={star} position={[0, built.topY + 0.55, 0]}>

@@ -374,7 +374,7 @@ export function SnowGround({
 
 /* ------------------------------------------------------------------------ */
 
-const FIR_VARIANTS = [
+export const FIR_VARIANTS = [
   { height: 9, radius: 2.7, seed: 1 },
   { height: 11, radius: 2.6, seed: 2 },
   { height: 7.5, radius: 2.9, seed: 3 },

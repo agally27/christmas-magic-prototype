@@ -11,15 +11,18 @@ import { Sky } from "../scene/Sky";
 import { Snowfall } from "../scene/Snowfall";
 import type { ChapterSpan } from "../timeline";
 import { WorldCanvas, type WorldProps } from "../WorldCanvas";
+import type { Placement } from "../props/PineForest";
+import { mulberry32 } from "../utils/random";
 import { ShootingStars } from "./GiftWorld";
-import { Firs, Motes, rolling, scatterFirs, SnowGround } from "./kit";
+import { FIR_VARIANTS, Firs, Motes, rolling, scatterFirs, SnowGround } from "./kit";
 
 /*
  * The Starlit Tree: a great Christmas tree alone in a snowy clearing at
  * night. Its lights wake as we arrive, then the camera climbs the tree,
  * branch by branch, to the star, which bursts into light. From there we fly
  * up into the night sky, among the northern lights and shooting stars, and
- * swoop back down to the glowing tree for the message.
+ * swoop back down as, by magic, every tree in the forest lights up, one
+ * after another, spreading out from the great tree.
  */
 
 export const STARLIT_TREE_CHAPTERS: ChapterSpan[] = [
@@ -34,6 +37,13 @@ const STAR_Y = treeStarHeight();
 /** When the camera reaches the star and it flares. */
 const STAR_AT = 45;
 const SHOOTING = [53, 57, 60.5, 63.5, 66, 68.5, 70.5, 72.5, 74.5];
+/** The magic leaves the great tree at this time and spreads outwards... */
+const WAVE_AT = 78.5;
+/** ...taking this many seconds per metre. */
+const WAVE_PACE = 0.1;
+/** Forest trees within this distance of the great tree light up. */
+const WAVE_REACH = 115;
+const waveTime = (d: number) => WAVE_AT + Math.max(0, d - 4) * WAVE_PACE;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ease = (x: number) => x * x * (3 - 2 * x);
@@ -70,7 +80,7 @@ const SHOTS: ShotList = {
     { t: 60, pos: C(-3, 46, -3), target: C(-26, 76, -72), fov: 62 },
     { t: 67, pos: C(2, 56, -9), target: C(26, 87, -82), fov: 62 },
     { t: 73, pos: C(0, 60, -11), target: C(0, 90, -92), fov: 60 },
-    // Finale: swoop back down to the whole glowing tree.
+    // Finale: swoop back down as the forest lights up around the tree.
     { t: 80, pos: C(8, 28, 40), target: C(0, 12, 0), fov: 50 },
     { t: 86, pos: C(3, 10, 31), target: C(0, 10, 0), fov: 46 },
     { t: 92, pos: C(1.5, 6, 34), target: C(0, 9.5, 0), fov: 44 },
@@ -127,8 +137,10 @@ function StarlitScene({ quality }: { quality: QualitySettings }) {
       <Sky look={SKY} auroraAt={aurora} />
       <StarlitLighting quality={quality} />
       <SnowGround size={360} segments={quality.tier === "high" ? 180 : 110} height={ground} sparkle={1.2} />
-      <ChristmasTree />
+      <ChristmasTree calm detailed />
       <Firs spots={firs} nearShadows={40} snow={0.9} />
+      <ForestLights firs={firs} nearShadows={40} />
+      <MagicWave count={quality.tier === "high" ? 4200 : 2400} />
       <StarBurst />
       {/* Golden sparkles that drift up from the star once it flares. */}
       <Motes
@@ -173,7 +185,7 @@ function StarlitLighting({ quality }: { quality: QualitySettings }) {
     const t = worldUniforms.uSeq.value;
     const e = worldUniforms.uTime.value;
     const lit = worldUniforms.uLights.value;
-    if (tree.current) tree.current.intensity = (6 + 30 * (lit - 0.3)) * (0.96 + 0.04 * Math.sin(e * 3.1));
+    if (tree.current) tree.current.intensity = (6 + 30 * (lit - 0.3)) * (0.97 + 0.03 * Math.sin(e * 1.1));
     if (star.current) star.current.intensity = 6 + 40 * phase(t, [STAR_AT - 0.5, STAR_AT + 1.5]) * (0.92 + 0.08 * Math.sin(e * 2.3));
   });
   return (
@@ -261,20 +273,20 @@ function StarBurst() {
     const t = worldUniforms.uSeq.value;
     const e = worldUniforms.uTime.value;
     const lit = clamp01((worldUniforms.uLights.value - 0.3) / 0.7);
-    // A quick flash as it flares, settling to a strong, steady shine.
-    const flare = phase(t, [STAR_AT - 0.6, STAR_AT + 0.4]);
-    const flash = t > STAR_AT - 0.2 ? Math.exp(-Math.max(0, t - STAR_AT) * 1.6) * flare : 0;
-    const shine = 0.25 * lit + 0.75 * flare + 0.9 * flash;
-    const pulse = 0.94 + 0.06 * Math.sin(e * 2.2);
+    // A soft swell as it flares (no sudden flash), settling to a steady shine.
+    const flare = phase(t, [STAR_AT - 1.2, STAR_AT + 1.2]);
+    const swell = t > STAR_AT - 1.2 ? Math.exp(-Math.max(0, t - STAR_AT - 0.5) * 0.9) * flare : 0;
+    const shine = 0.25 * lit + 0.75 * flare + 0.25 * swell;
+    const pulse = 0.97 + 0.03 * Math.sin(e * 1.2);
     if (glow.current) {
-      glow.current.scale.setScalar((2.2 + 3.5 * flare + 4 * flash) * pulse);
+      glow.current.scale.setScalar((2.2 + 3.5 * flare + 1.5 * swell) * pulse);
       mats.glow.opacity = Math.min(1, shine);
     }
     if (rays.current) {
-      rays.current.scale.setScalar((1.3 + 3.2 * flare + 2.6 * flash) * pulse);
+      rays.current.scale.setScalar((1.3 + 3.2 * flare + 1 * swell) * pulse);
       mats.rays.rotation = e * 0.06;
       // Bright as it flares, then a gentler sparkle while we look at the sky.
-      mats.rays.opacity = Math.min(1, 0.85 * flare * (1 - 0.6 * phase(t, [STAR_AT + 2, STAR_AT + 6])) + flash);
+      mats.rays.opacity = Math.min(1, 0.85 * flare * (1 - 0.6 * phase(t, [STAR_AT + 2, STAR_AT + 6])) + 0.2 * swell);
     }
   });
   return (
@@ -282,5 +294,232 @@ function StarBurst() {
       <sprite ref={glow} material={mats.glow} renderOrder={5} />
       <sprite ref={rays} material={mats.rays} renderOrder={6} />
     </group>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+
+const tmpSize = new THREE.Vector2();
+const pixelScale = (renderer: THREE.WebGLRenderer) => renderer.getDrawingBufferSize(tmpSize).y * 0.9;
+
+/** Each forest tree gets one of these strings of lights. */
+const FOREST_PALETTES = [
+  ["#ffd79a", "#fff1d2", "#ffc070"],
+  ["#ff5a4e", "#ffd27a", "#5fd08a", "#6fa8ff", "#fff1d2"],
+  ["#ffcf7a", "#ffb347", "#fff1d2"],
+  ["#bfe0ff", "#ffffff", "#9fc4ff"],
+  ["#ff6a5c", "#fff1d2", "#ffd27a"],
+];
+
+/**
+ * Fairy lights on the forest trees around the clearing. Every bulb is dark
+ * until the magic reaches its tree, then each tree fills with light from the
+ * bottom up and a little star glows on its top. No flash: they fade on
+ * softly and breathe slowly.
+ */
+function ForestLights({ firs, nearShadows }: { firs: Placement[]; nearShadows: number }) {
+  const { geometry, material } = useMemo(() => {
+    // Mirror the Firs grouping, so the lights match each tree's variant and stretch.
+    const counters = { near: [0, 0, 0], far: [0, 0, 0] };
+    const pos: number[] = [];
+    const col: number[] = [];
+    const prm: number[] = [];
+    const c = new THREE.Color();
+    const rng = mulberry32(611);
+    firs.forEach((f, i) => {
+      const v = i % FIR_VARIANTS.length;
+      const group = i < nearShadows ? counters.near : counters.far;
+      const j = group[v]++;
+      const d = Math.hypot(f.x, f.z);
+      if (d > WAVE_REACH) return;
+      const { height, radius } = FIR_VARIANTS[v];
+      const sy = f.scale * (0.9 + ((j * 7) % 5) * 0.05);
+      const H = height * sy;
+      const R = radius * f.scale;
+      const on = waveTime(d) + rng() * 0.25;
+      const palette = FOREST_PALETTES[Math.floor(rng() * FOREST_PALETTES.length)];
+      const count = Math.round(40 + H * 6);
+      const turns = 5 + Math.round(H / 3);
+      const spin = rng() * Math.PI * 2;
+      const y0 = f.y + H * 0.13;
+      const h = H * 0.8;
+      for (let b = 0; b < count; b++) {
+        // A spiral string with a little scatter, so it reads as draped lights.
+        const k = (b + rng() * 0.6) / count;
+        const a = k * turns * Math.PI * 2 + spin + (rng() - 0.5) * 0.5;
+        // Out on the tips of the branches, so the foliage doesn't hide them.
+        const r = (R * Math.pow(1 - k, 0.9) + 0.25 * f.scale) * (0.95 + rng() * 0.12);
+        pos.push(f.x + Math.cos(a) * r, y0 + k * h - Math.sin(k * turns * Math.PI * 4) * 0.12, f.z + Math.sin(a) * r);
+        c.set(palette[Math.floor(rng() * palette.length)]);
+        col.push(c.r, c.g, c.b);
+        // [switch-on time, random, size]
+        prm.push(on + k * 0.9, rng(), 1);
+      }
+      // A small star on top.
+      pos.push(f.x, f.y + H * 0.96, f.z);
+      c.set("#ffe2a0");
+      col.push(c.r, c.g, c.b);
+      prm.push(on + 1.1, rng(), 2.2);
+      // A faint warm glow around the whole tree, so distant ones read as lit.
+      pos.push(f.x, f.y + H * 0.42, f.z);
+      c.set(palette[0]);
+      col.push(c.r, c.g, c.b);
+      prm.push(on + 0.5, rng(), -H * 1.1);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("aColor", new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute("aParams", new THREE.Float32BufferAttribute(prm, 3));
+    g.computeBoundingSphere();
+    const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: true,
+      uniforms: THREE.UniformsUtils.merge([
+        THREE.UniformsLib.fog,
+        { uScale: { value: 800 }, uSize: { value: 0.38 }, uIntensity: { value: 4.4 } },
+      ]),
+      vertexShader: /* glsl */ `
+        #include <common>
+        #include <fog_pars_vertex>
+        uniform float uTime, uSeq, uScale, uSize;
+        attribute vec3 aColor;
+        attribute vec3 aParams;
+        varying vec3 vColor;
+        varying float vLit;
+        varying float vHalo;
+        void main() {
+          vColor = aColor;
+          // Negative size: a soft halo that many metres across.
+          vHalo = step(aParams.z, 0.0);
+          float on = uSeq <= 0.0 ? 0.0 : smoothstep(aParams.x, aParams.x + (vHalo > 0.5 ? 2.0 : 0.7), uSeq);
+          float breathe = 1.0 - 0.14 * (1.0 - vHalo) * (0.5 + 0.5 * sin(uTime * (0.5 + aParams.y * 0.7) + aParams.y * 60.0));
+          vLit = on * breathe;
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          float px = vHalo > 0.5
+            ? clamp(-aParams.z * uScale / max(-mvPosition.z, 0.05), 2.0, 160.0)
+            : clamp(uSize * aParams.z * uScale / max(-mvPosition.z, 0.05), 3.0 * aParams.z, 36.0);
+          gl_PointSize = vLit <= 0.001 ? 0.0 : px;
+          #include <fog_vertex>
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        #include <common>
+        #include <fog_pars_fragment>
+        uniform float uIntensity;
+        varying vec3 vColor;
+        varying float vLit;
+        varying float vHalo;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float core = exp(-d * d * 60.0) * (1.0 - vHalo);
+          float a = mix(exp(-d * d * 7.0) * 0.55 + core, exp(-d * d * 3.5) * 0.08, vHalo);
+          if (a < 0.002 || vLit <= 0.001) discard;
+          vec3 col = mix(vColor, vec3(1.0, 0.97, 0.9), core * 0.55) * a * uIntensity * vLit;
+          #ifdef USE_FOG
+            float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+            col *= 1.0 - fogFactor * 0.85;
+          #endif
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    m.uniforms.uTime = worldUniforms.uTime;
+    m.uniforms.uSeq = worldUniforms.uSeq;
+    return { geometry: g, material: m };
+  }, [firs, nearShadows]);
+
+  return (
+    <points
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      onBeforeRender={(renderer) => (material.uniforms.uScale.value = pixelScale(renderer))}
+    />
+  );
+}
+
+/**
+ * The magic itself: a ring of golden sparkles that rolls out across the snow
+ * from the great tree, rising softly as it passes, just ahead of the trees
+ * it lights.
+ */
+function MagicWave({ count }: { count: number }) {
+  const { geometry, material } = useMemo(() => {
+    const rng = mulberry32(97);
+    const pos = new Float32Array(count * 3);
+    const prm = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      const a = rng() * Math.PI * 2;
+      // Even over the area, from the foot of the tree to the edge of the lit forest.
+      const d = Math.sqrt(4 * 4 + rng() * (WAVE_REACH * WAVE_REACH - 16));
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      pos.set([x, ground(x, z) + 0.15, z], i * 3);
+      prm.set([waveTime(d) - 0.35 + (rng() - 0.5) * 0.3, rng()], i * 2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("aParams", new THREE.BufferAttribute(prm, 2));
+    g.computeBoundingSphere();
+    const m = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: true,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uScale: { value: 800 } }]),
+      vertexShader: /* glsl */ `
+        #include <common>
+        #include <fog_pars_vertex>
+        uniform float uSeq, uScale;
+        attribute vec2 aParams;
+        varying float vLit;
+        varying float vHue;
+        void main() {
+          float dt = uSeq - aParams.x;
+          // Arrives quickly, lingers a moment, then fades as it drifts up.
+          float w = uSeq <= 0.0 || dt < -0.3 ? 0.0 : smoothstep(-0.3, 0.0, dt) * exp(-max(dt, 0.0) * 1.4);
+          vLit = w;
+          vHue = aParams.y;
+          vec3 p = position;
+          p.y += max(dt, 0.0) * (0.5 + aParams.y * 0.9) * step(0.0, w);
+          vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
+          gl_PointSize = w <= 0.002 ? 0.0 : clamp((0.26 + 0.18 * aParams.y) * uScale / max(-mvPosition.z, 0.05), 3.0, 34.0);
+          #include <fog_vertex>
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        #include <common>
+        #include <fog_pars_fragment>
+        varying float vLit;
+        varying float vHue;
+        void main() {
+          float d = length(gl_PointCoord - 0.5) * 2.0;
+          float a = exp(-d * d * 6.0) * 0.5 + exp(-d * d * 50.0);
+          if (a < 0.01 || vLit <= 0.002) discard;
+          vec3 tint = mix(vec3(1.0, 0.8, 0.45), vec3(1.0, 0.95, 0.82), vHue);
+          vec3 col = tint * a * vLit * 4.5;
+          #ifdef USE_FOG
+            float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+            col *= 1.0 - fogFactor * 0.85;
+          #endif
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    m.uniforms.uSeq = worldUniforms.uSeq;
+    return { geometry: g, material: m };
+  }, [count]);
+
+  return (
+    <points
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+      onBeforeRender={(renderer) => (material.uniforms.uScale.value = pixelScale(renderer))}
+    />
   );
 }
