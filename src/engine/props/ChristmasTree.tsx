@@ -116,11 +116,7 @@ const PRESENTS = [
   ["#5b1630", "#e8e2d6"],
 ] as const;
 
-/**
- * `power` (sequence seconds -> 0..1) switches the lights and star fully off
- * and on; without it they follow the usual evening switch-on.
- */
-export function ChristmasTree({ power }: { power?: (seq: number) => number } = {}) {
+export function ChristmasTree() {
   const ornaments = useRef<THREE.InstancedMesh>(null);
   const bulbs = useRef<THREE.InstancedMesh>(null);
   const star = useRef<THREE.Group>(null);
@@ -348,9 +344,7 @@ export function ChristmasTree({ power }: { power?: (seq: number) => number } = {
       const s = 1 + Math.sin(t * 2.2) * 0.03 + worldUniforms.uTreeGlow.value * 0.12;
       star.current.scale.setScalar(s);
     }
-    const on = power ? power(worldUniforms.uSeq.value) : 1;
-    materials.bulb.uniforms.uPower.value = on;
-    materials.star.emissiveIntensity = (2.2 + worldUniforms.uTreeGlow.value * 2.5) * (0.5 + 0.5 * worldUniforms.uLights.value) * on;
+    materials.star.emissiveIntensity = (2.2 + worldUniforms.uTreeGlow.value * 2.5) * (0.5 + 0.5 * worldUniforms.uLights.value);
   });
 
   return (
@@ -368,7 +362,7 @@ export function ChristmasTree({ power }: { power?: (seq: number) => number } = {
       <group ref={star} position={[0, built.topY + 0.55, 0]}>
         <mesh geometry={starGeo} material={materials.star} />
       </group>
-      <GlowField glows={halo} intensity={1.4} strength={power ? () => power(worldUniforms.uSeq.value) : undefined} />
+      <GlowField glows={halo} intensity={1.4} />
     </group>
   );
 }
