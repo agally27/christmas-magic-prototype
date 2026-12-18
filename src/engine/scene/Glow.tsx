@@ -19,7 +19,7 @@ export interface GlowSpec {
  * All halos in the world in a single draw call: additive, size-attenuated
  * point sprites that fade properly in fog and flicker like flames.
  */
-export function GlowField({ glows, intensity = 1 }: { glows: GlowSpec[]; intensity?: number }) {
+export function GlowField({ glows, intensity = 1, strength }: { glows: GlowSpec[]; intensity?: number; strength?: () => number }) {
   const { geometry, material } = useMemo(() => {
     const n = glows.length;
     const pos = new Float32Array(n * 3);
@@ -107,6 +107,7 @@ export function GlowField({ glows, intensity = 1 }: { glows: GlowSpec[]; intensi
         // Convert world size to pixels for the current viewport.
         const h = renderer.getDrawingBufferSize(tmpSize).y;
         material.uniforms.uScale.value = h * 0.9;
+        if (strength) material.uniforms.uIntensity.value = intensity * strength();
       }}
     />
   );

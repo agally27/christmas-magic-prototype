@@ -33,6 +33,9 @@ export const STARLIT_TREE_CHAPTERS: ChapterSpan[] = [
 const STAR_Y = treeStarHeight();
 /** When the camera reaches the star and it flares. */
 const STAR_AT = 45;
+/** The tree is dark as we come through the forest; its lights twinkle on as we arrive. */
+const SWITCH_ON: [number, number] = [10.5, 15];
+const treePower = (t: number) => phase(t, SWITCH_ON);
 const SHOOTING = [52, 56.5, 60, 63.5, 66, 68.5, 70.5, 72.5, 74.5];
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -124,7 +127,7 @@ function StarlitScene({ quality }: { quality: QualitySettings }) {
       <Sky look={SKY} auroraAt={aurora} />
       <StarlitLighting quality={quality} />
       <SnowGround size={360} segments={quality.tier === "high" ? 180 : 110} height={ground} sparkle={1.2} />
-      <ChristmasTree />
+      <ChristmasTree power={treePower} />
       <Firs spots={firs} nearShadows={40} snow={0.9} />
       <StarBurst />
       {/* Golden sparkles that drift up from the star once it flares. */}
@@ -169,8 +172,7 @@ function StarlitLighting({ quality }: { quality: QualitySettings }) {
   useFrame(() => {
     const t = worldUniforms.uSeq.value;
     const e = worldUniforms.uTime.value;
-    const lit = worldUniforms.uLights.value;
-    if (tree.current) tree.current.intensity = (6 + 30 * (lit - 0.3)) * (0.96 + 0.04 * Math.sin(e * 3.1));
+    if (tree.current) tree.current.intensity = 27 * treePower(t) * (0.96 + 0.04 * Math.sin(e * 3.1));
     if (star.current) star.current.intensity = 6 + 40 * phase(t, [STAR_AT - 0.5, STAR_AT + 1.5]) * (0.92 + 0.08 * Math.sin(e * 2.3));
   });
   return (
@@ -257,7 +259,7 @@ function StarBurst() {
   useFrame(() => {
     const t = worldUniforms.uSeq.value;
     const e = worldUniforms.uTime.value;
-    const lit = clamp01((worldUniforms.uLights.value - 0.3) / 0.7);
+    const lit = treePower(t);
     // A quick flash as it flares, settling to a strong, steady shine.
     const flare = phase(t, [STAR_AT - 0.6, STAR_AT + 0.4]);
     const flash = t > STAR_AT - 0.2 ? Math.exp(-Math.max(0, t - STAR_AT) * 1.6) * flare : 0;

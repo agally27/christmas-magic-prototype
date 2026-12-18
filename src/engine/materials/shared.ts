@@ -175,6 +175,8 @@ export function createBulbMaterial(opts: { intensity?: number; twinkle?: number;
         uIntensity: { value: opts.intensity ?? 4 },
         uTwinkle: { value: opts.twinkle ?? 0.6 },
         uTreeGlowMix: { value: opts.treeGlow ? 1 : 0 },
+        /** Master switch, 0 (off) to 1 (normal). */
+        uPower: { value: 1 },
       },
     ]),
     vertexShader: /* glsl */ `
@@ -183,6 +185,7 @@ export function createBulbMaterial(opts: { intensity?: number; twinkle?: number;
       uniform float uTime;
       uniform float uTwinkle;
       uniform float uLights;
+      uniform float uPower;
       attribute vec3 aColor;
       attribute float aPhase;
       varying vec3 vColor;
@@ -195,6 +198,9 @@ export function createBulbMaterial(opts: { intensity?: number; twinkle?: number;
         vTw = 1.0 - uTwinkle * (0.5 + 0.5 * slow) * (0.6 + 0.4 * fast);
         float order = fract(aPhase * 3.7);
         vTw *= mix(0.12, 1.0, smoothstep(order * 0.8, order * 0.8 + 0.2, uLights));
+        // The master switch: each bulb pops on at its own moment as it rises.
+        float own = fract(aPhase * 5.93);
+        vTw *= smoothstep(own * 0.85, own * 0.85 + 0.15, uPower);
         vec4 local = instanceMatrix * vec4(position, 1.0);
         vec4 mvPosition = modelViewMatrix * local;
         vNormalV = normalize(normalMatrix * mat3(instanceMatrix) * normal);
